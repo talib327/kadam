@@ -22,7 +22,7 @@ export function Setup({ today }: { today: string }) {
       <main className="welcome">
         <Icon name="footprint" size={96} />
         <h1>Kadam</h1>
-        {(["hi", "kn"] as const).map((l) => (
+        {(["hi", "kn", "en"] as const).map((l) => (
           <button
             key={l}
             lang={l}
@@ -64,7 +64,7 @@ export function Setup({ today }: { today: string }) {
   return (
     <main>
       <form
-        className="screen"
+        className="screen setup-screen"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

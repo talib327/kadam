@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { update } from "@/lib/store";
-import { changeGoal, goalFor, MAX_GOAL, MIN_GOAL, weekStart, addDays } from "@/lib/streak";
 import type { Lang, State } from "@/lib/types";
 import { languageNames, messages } from "@/messages";
 import { ActivityPicker } from "./ActivityPicker";
@@ -10,12 +9,11 @@ import { Heading } from "./Heading";
 
 type Props = { state: State; today: string; onClose: () => void };
 
-export function Settings({ state, today, onClose }: Props) {
-  const savedGoal = goalFor(state.goals, addDays(weekStart(today), 7));
+export function Settings({ state, onClose }: Props) {
   const [lang, setLang] = useState<Lang>(state.lang);
   const [name, setName] = useState(state.name);
+  const [plantName, setPlantName] = useState(state.plantName ?? "");
   const [activities, setActivities] = useState(state.activities);
-  const [goal, setGoal] = useState(savedGoal);
   const [error, setError] = useState("");
   const t = messages[lang];
 
@@ -25,8 +23,10 @@ export function Settings({ state, today, onClose }: Props) {
     update((s) => ({
       lang,
       name: name.trim(),
+      plantName: plantName.trim() || undefined,
       activities,
-      goals: goal === savedGoal ? s.goals : changeGoal(s.goals, today, goal),
+      // Retain legacy weekly goal data untouched for backwards compatibility.
+      goals: s.goals,
     }));
     onClose();
   }
@@ -34,7 +34,7 @@ export function Settings({ state, today, onClose }: Props) {
   return (
     <main>
       <form
-        className="screen"
+        className="screen settings-screen"
         lang={lang}
         noValidate
         onSubmit={(e) => {
@@ -49,7 +49,7 @@ export function Settings({ state, today, onClose }: Props) {
 
         <h2 id="language">{t.language}</h2>
         <div className="grid" role="group" aria-labelledby="language">
-          {(["hi", "kn"] as const).map((l) => (
+          {(["hi", "kn", "en"] as const).map((l) => (
             <button key={l} type="button" lang={l} className="choice" aria-pressed={lang === l} onClick={() => setLang(l)}>
               {languageNames[l]}
             </button>
@@ -68,20 +68,20 @@ export function Settings({ state, today, onClose }: Props) {
           onChange={(e) => setName(e.target.value)}
         />
 
+        <h2>
+          <label htmlFor="plant-name">{t.garden.plantNameLabel}</label>
+        </h2>
+        <input
+          id="plant-name"
+          name="plantName"
+          maxLength={24}
+          placeholder={t.garden.plantNamePlaceholder}
+          value={plantName}
+          onChange={(e) => setPlantName(e.target.value)}
+        />
+
         <h2>{t.activitiesTitle}</h2>
         <ActivityPicker t={t} selected={activities} onChange={setActivities} />
-
-        <h2>{t.goal}</h2>
-        <div className="stepper">
-          <button type="button" aria-label={t.fewer} onClick={() => setGoal(Math.max(MIN_GOAL, goal - 1))}>
-            −
-          </button>
-          <output aria-live="polite">{goal}</output>
-          <button type="button" aria-label={t.more} onClick={() => setGoal(Math.min(MAX_GOAL, goal + 1))}>
-            +
-          </button>
-        </div>
-        <p>{t.goalNote}</p>
 
         <p className="error" role="status">
           {error}

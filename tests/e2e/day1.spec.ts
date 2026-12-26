@@ -1,18 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
-import { messages } from "../../messages";
+import { languageNames, messages } from "../../messages";
 
-async function setUp(page: Page, lang: "hi" | "kn") {
+async function setUp(page: Page, lang: "hi" | "kn" | "en", activities?: ("walk" | "yoga" | "cycling")[]) {
   const t = messages[lang];
   await page.goto("/");
-  await page.getByRole("button", { name: lang === "hi" ? "हिन्दी" : "ಕನ್ನಡ" }).tap();
+  await page.getByRole("button", { name: languageNames[lang] }).tap();
   await page.getByRole("button", { name: t.next }).tap();
   await expect(page.getByText(t.nameError)).toBeVisible();
   await page.getByLabel(t.nameTitle).fill("Savitri");
   await page.getByRole("button", { name: t.next }).tap();
   await page.getByRole("button", { name: t.next }).tap();
   await expect(page.getByText(t.activitiesError)).toBeVisible();
-  await page.getByRole("button", { name: t.activity.walk }).tap();
-  await page.getByRole("button", { name: t.activity.yoga }).tap();
+  const chosen = activities ?? ["walk", "yoga"];
+  for (const a of chosen) {
+    await page.getByRole("button", { name: t.activity[a] }).tap();
+  }
   await page.getByRole("button", { name: t.next }).tap();
   await page.getByRole("button", { name: t.start }).tap();
   await expect(page.getByText(t.adultError)).toBeVisible();
@@ -22,19 +24,27 @@ async function setUp(page: Page, lang: "hi" | "kn") {
   return t;
 }
 
-for (const lang of ["hi", "kn"] as const) {
-  test(`${lang}: set up, log, reload and undo`, async ({ page }) => {
+for (const lang of ["hi", "kn", "en"] as const) {
+  test(`${lang}: set up, water plant, reload, check Progress, and undo`, async ({ page }) => {
     const t = await setUp(page, lang);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    await expect(page.getByText(t.progress(0, 4))).toBeVisible();
+    await expect(page.getByText(t.garden.seedWelcome)).toBeAttached();
 
     await page.getByRole("button", { name: t.activity.walk }).tap();
-    await expect(page.getByText(t.progress(1, 4))).toBeVisible();
+    await expect(page.getByText(t.garden.stageReached(t.garden.stages.sprout))).toBeAttached();
+    await expect(page.getByText(t.garden.stages.sprout, { exact: true })).toBeAttached();
 
     await page.reload();
-    await expect(page.getByText(t.progress(1, 4))).toBeVisible();
+    await expect(page.getByText(t.garden.wateredToday)).toBeAttached();
+
+    await page.getByRole("navigation", { name: t.navLabel }).getByRole("button", { name: t.navProgress, exact: true }).tap();
+    await expect(page.getByRole("heading", { name: t.statsTitle })).toBeVisible();
+    await expect(page.getByText(t.streakDays(1)).first()).toBeVisible();
+    await expect(page.getByText(t.garden.milestonesTitle)).toBeVisible();
+
+    await page.getByRole("button", { name: t.navToday }).tap();
     await page.getByRole("button", { name: t.undo }).tap();
-    await expect(page.getByText(t.progress(0, 4))).toBeVisible();
+    await expect(page.getByText(t.garden.seedWelcome)).toBeAttached();
   });
 }
 
@@ -42,33 +52,72 @@ test("a double tap logs once and does not undo", async ({ page }) => {
   const t = await setUp(page, "hi");
   await page.getByRole("button", { name: t.activity.walk }).dblclick();
   await page.waitForTimeout(300);
-  await expect(page.getByText(t.progress(1, 4))).toBeVisible();
+  await expect(page.getByText(t.garden.stages.sprout, { exact: true })).toBeAttached();
 });
 
-test("yesterday can be added", async ({ page }) => {
+test("yesterday logging waters and grows the plant", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-25T06:00:00Z"));
   const t = await setUp(page, "hi");
   await page.getByRole("button", { name: t.forgot }).tap();
   await page.getByRole("button", { name: t.activity.yoga }).tap();
   await page.getByRole("button", { name: t.save }).tap();
-  await expect(page.getByText(t.progress(1, 4))).toBeVisible();
+  await expect(page.getByText(t.garden.stages.sprout, { exact: true })).toBeAttached();
   await expect(page.getByRole("button", { name: t.activity.yoga, exact: true })).toBeVisible();
 });
 
-test("settings change language and activities, and the new goal waits for Monday", async ({ page }) => {
+test("walk appears first when selected and is not forced when unselected", async ({ page }) => {
+  const t = await setUp(page, "hi", ["yoga", "walk"]);
+  const buttons = page.locator(".activity");
+  await expect(buttons.first()).toContainText(t.activity.walk);
+
+  await page.getByRole("button", { name: t.settings }).tap();
+  await page.getByRole("button", { name: t.activity.walk }).tap(); // unselect walk
+  await page.getByRole("button", { name: t.save }).tap();
+  await expect(buttons).toHaveCount(1);
+  await expect(buttons.first()).toContainText(t.activity.yoga);
+});
+
+test("settings remove weekly goal controls while preserving legacy goals in storage", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-25T06:00:00Z"));
   await setUp(page, "hi");
   await page.getByRole("button", { name: messages.hi.settings }).tap();
+  await expect(page.getByText(messages.hi.goal)).toHaveCount(0);
   await page.getByRole("button", { name: "ಕನ್ನಡ" }).tap();
   const t = messages.kn;
   await page.getByRole("button", { name: t.activity.cycling }).tap();
-  await page.getByRole("button", { name: t.more }).tap();
   await page.getByRole("button", { name: t.save }).tap();
   await expect(page.getByRole("button", { name: t.activity.cycling })).toBeVisible();
-  await expect(page.getByText(t.progress(0, 4))).toBeVisible();
-  await page.clock.setFixedTime(new Date("2026-12-28T06:00:00Z"));
-  await page.reload();
-  await expect(page.getByText(t.progress(0, 5))).toBeVisible();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kadam.v1") || "{}"));
+  expect(saved.goals).toEqual([{ weekStart: "2026-12-21", days: 4 }]);
+});
+
+test("3-day stage celebration appears on homepage and streak milestone appears in Progress", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-25T06:00:00Z"));
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "kadam.v1",
+      JSON.stringify({
+        lang: "hi",
+        name: "Savitri",
+        activities: ["walk", "yoga"],
+        goals: [{ weekStart: "2026-12-21", days: 4 }],
+        logs: [
+          { activity: "walk", date: "2026-12-23" },
+          { activity: "yoga", date: "2026-12-24" },
+        ],
+      }),
+    );
+  });
+  await page.goto("/");
+  const t = messages.hi;
+  await expect(page.getByText(t.garden.waitingForYou)).toBeAttached();
+
+  await page.getByRole("button", { name: t.activity.walk }).tap();
+  await expect(page.getByText(t.garden.stageReached(t.garden.stages.seedling))).toBeAttached();
+
+  await page.getByRole("navigation", { name: t.navLabel }).getByRole("button", { name: t.navProgress, exact: true }).tap();
+  await expect(page.getByText(t.milestoneMessage(3))).toBeVisible();
 });
 
 test("nothing overflows at 320px with 200% text", async ({ page }) => {

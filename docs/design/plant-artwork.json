@@ -1,0 +1,48 @@
+{
+  "method": "Built-in image_gen",
+  "style": "Hand-painted gouache/watercolor mango-like tree, transparent botanical sprites.",
+  "files": {
+    "seed": "exec-858bbee1-8658-4d29-8027-a133a66ebce3.png",
+    "sprout": "exec-f9d41598-6995-4383-b18f-ac4b9e1f909d.png",
+    "seedling": "exec-2ee0c6fb-696a-41f1-a543-a33ef4d5d9d0.png",
+    "young_plant": "exec-625775c1-1b24-4226-82ba-9b3f878c220e.png",
+    "flowering": "exec-6e853558-2c99-47a1-b44c-09323b2585f6.png",
+    "young_tree": "exec-82d02b12-12c1-436c-929f-3f852e7dd558.png",
+    "fruit_tree": "exec-899f9e00-94a1-4af5-997e-7af4997806a7.png",
+    "mature_garden": "exec-e85df8e1-1df4-4aae-975b-c4ad0ad99e6b.png"
+  },
+  "prompts": [
+    {
+      "stage": "seed",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image: the final mature tree, for species, leaf shape, painterly rendering, warm brown bark, sage/moss/forest-green palette, soft golden new leaf tips, upper-left morning lighting ONLY. Create ONE much younger version of this same tree: a tiny newly emerged seedling: a slender green stem with exactly two delicate fresh mango-like leaves; a little root flare at the base, no exposed hanging roots. Hand-painted premium gouache/watercolor botanical storybook illustration, delicate realistic natural detail, soft dimensional shading, no outlines. Front three-quarter view, entire single plant visible, stem centred, base at lower centre. Isolated on actual transparent background. Fit plant to about 80 percent of canvas HEIGHT with generous clean transparent margin; it can be naturally narrow. No mature tree, no landscape, no soil island, no grass, no pot, no flowers, no fruit, no people, no animals, no text, no border, no watermark. Keep it beautiful, healthy and recognisably the same species as the reference. This is a standalone app image, not a sprite sheet."
+    },
+    {
+      "stage": "sprout",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image: the final mature tree, for species, leaf shape, painterly rendering, warm brown bark, sage/moss/forest-green palette, soft golden new leaf tips, upper-left morning lighting ONLY. Create ONE much younger version of this same tree: a slightly taller young sprout with a slender green stem and four fresh leaves, two large lower leaves and two smaller upper leaves. Hand-painted premium gouache/watercolor botanical storybook illustration, delicate realistic natural detail, soft dimensional shading, no outlines. Front three-quarter view, entire single plant visible, stem centred, base at lower centre. Isolated on actual transparent background. Fit plant to about 80 percent of canvas HEIGHT with generous clean transparent margin; it can be naturally narrow. No mature tree, no landscape, no soil island, no grass, no pot, no flowers, no fruit, no people, no animals, no text, no border, no watermark. Keep it beautiful, healthy and recognisably the same species as the reference. This is a standalone app image, not a sprite sheet."
+    },
+    {
+      "stage": "seedling",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image: the final mature tree, for species, leaf shape, painterly rendering, warm brown bark, sage/moss/forest-green palette, soft golden new leaf tips, upper-left morning lighting ONLY. Create ONE much younger version of this same tree: a healthy young seedling with a slim upright green-to-brown stem and about eight narrow mango-like leaves in a few alternating clusters, no heavy canopy. Hand-painted premium gouache/watercolor botanical storybook illustration, delicate realistic natural detail, soft dimensional shading, no outlines. Front three-quarter view, entire single plant visible, stem centred, base at lower centre. Isolated on actual transparent background. Fit plant to about 80 percent of canvas HEIGHT with generous clean transparent margin; it can be naturally narrow. No mature tree, no landscape, no soil island, no grass, no pot, no flowers, no fruit, no people, no animals, no text, no border, no watermark. Keep it beautiful, healthy and recognisably the same species as the reference. This is a standalone app image, not a sprite sheet."
+    },
+    {
+      "stage": "young_plant",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image: the final mature tree, for species, leaf shape, painterly rendering, warm brown bark, sage/moss/forest-green palette, soft golden new leaf tips, upper-left morning lighting ONLY. Create ONE much younger version of this same tree: a youthful waist-high sapling with a thin warm brown stem, three small branching shoots, around twenty delicate mango leaves forming a loose airy crown. Hand-painted premium gouache/watercolor botanical storybook illustration, delicate realistic natural detail, soft dimensional shading, no outlines. Front three-quarter view, entire single plant visible, stem centred, base at lower centre. Isolated on actual transparent background. Fit plant to about 80 percent of canvas HEIGHT with generous clean transparent margin; it can be naturally narrow. No mature tree, no landscape, no soil island, no grass, no pot, no flowers, no fruit, no people, no animals, no text, no border, no watermark. Keep it beautiful, healthy and recognisably the same species as the reference. This is a standalone app image, not a sprite sheet."
+    },
+    {
+      "stage": "flowering",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image is the mature tree for species, leaf shape, painterly rendering, warm bark, sage/moss/forest-green palette, golden new leaf tips and upper-left morning light ONLY. Create ONE younger version of the same tree: a developing small tree, slender warm-brown trunk with several delicate woody branches and a moderately leafy crown, plenty of visible branch structure, midway between a sapling and a young shade tree. Premium hand-painted gouache/watercolor botanical storybook illustration, refined natural detail and soft dimensional shading. Entire tree visible, front three-quarter view, trunk centred, roots at lower centre, about 85 percent of canvas height with clean transparent margins. True transparent background, clean silhouette with NO glow or colored haze around the plant. No landscape, no ground island, no grass, no pot, no flowers, no fruit, no animals, no people, no text, no border, no watermark. Single standalone sprite, not a sheet."
+    },
+    {
+      "stage": "young_tree",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image is the mature tree for species, leaf shape, painterly rendering, warm bark, sage/moss/forest-green palette, golden new leaf tips and upper-left morning light ONLY. Create ONE younger version of the same tree: a young shade tree with a sturdy but still slim brown trunk, branching structure and a rounded leafy canopy, youthful airy crown, substantially smaller and less dense than the mature reference. Premium hand-painted gouache/watercolor botanical storybook illustration, refined natural detail and soft dimensional shading. Entire tree visible, front three-quarter view, trunk centred, roots at lower centre, about 85 percent of canvas height with clean transparent margins. True transparent background, clean silhouette with NO glow or colored haze around the plant. No landscape, no ground island, no grass, no pot, no flowers, no fruit, no animals, no people, no text, no border, no watermark. Single standalone sprite, not a sheet."
+    },
+    {
+      "stage": "fruit_tree",
+      "prompt": "Use case: stylized-concept. Asset type: transparent botanical growth-stage sprite for Kadam. Reference image is the mature tree for species, leaf shape, painterly rendering, warm bark, sage/moss/forest-green palette, golden new leaf tips and upper-left morning light ONLY. Create ONE younger version of the same tree: an almost mature large shade tree with a strong branching warm brown trunk and a broad lush rounded canopy, recognisably the same species as the reference but a little younger and narrower. Premium hand-painted gouache/watercolor botanical storybook illustration, refined natural detail and soft dimensional shading. Entire tree visible, front three-quarter view, trunk centred, roots at lower centre, about 85 percent of canvas height with clean transparent margins. True transparent background, clean silhouette with NO glow or colored haze around the plant. No landscape, no ground island, no grass, no pot, no flowers, no fruit, no animals, no people, no text, no border, no watermark. Single standalone sprite, not a sheet."
+    },
+    {
+      "stage": "mature_garden",
+      "prompt": "One mature huge Indian shade tree, broad rounded canopy, detailed sage/moss/forest-green leaves with golden tips, textured warm bark, gouache/watercolor storybook illustration, soft upper-left morning light, fully visible isolated on transparent background; no text, pot, fruit, flowers, animals or landscape."
+    }
+  ]
+}

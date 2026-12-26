@@ -1,0 +1,243 @@
+/* Shared visual system. Existing screen logic and saved data stay unchanged. */
+:root {
+  --bg: #f5f8fa;
+  --ink: #172b36;
+  --main: #1769aa;
+  --rest: #52636d;
+  --card: #fffefa;
+  --soft: #eaf7fc;
+  --border: #dfe9ed;
+  --green: #216047;
+  --green-soft: #edf7ef;
+  --yellow: #ffd166;
+  --milestone-bg: #fff6dc;
+  --milestone-border: #876017;
+}
+html { background: var(--bg); color: var(--ink); line-height: 1.6; }
+body { min-width: 0; }
+a { color: var(--main); }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; border-radius: 12px; }
+button:disabled { cursor: not-allowed; }
+button, input, textarea, select { max-width: 100%; }
+:focus-visible { outline: 3px solid #1769aa; outline-offset: 4px; }
+h1, h2, h3 { color: var(--ink); letter-spacing: -.025em; }
+h1 { font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.35; font-weight: 700; }
+h2 { font-size: 1.15rem; }
+.site-header { background: #fff; border-bottom: 1px solid var(--border); }
+.site-header-inner { max-width: 1120px; min-height: 78px; margin: auto; padding: 16px 24px; display: flex; align-items: center; }
+.site-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-family: var(--font-hi), sans-serif; font-size: 1.35rem; font-weight: 800; letter-spacing: -.05em; text-decoration: none; }
+.site-brand > svg { padding: 7px; box-sizing: content-box; color: var(--main); background: var(--soft); border-radius: 12px; }
+.screen { width: 100%; max-width: 1100px; gap: 22px; min-height: calc(100dvh - 78px); padding: 30px 24px 100px; }
+.screen > * { min-width: 0; }
+.screen.has-nav { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+.primary { min-height: 58px; padding: 12px 22px; background: var(--main); color: #fff; font-size: 1rem; border: 1px solid transparent; border-radius: 12px; }
+.quiet { min-height: 52px; padding: 10px 16px; border: 1px solid #ccdce5; background: #fff; border-radius: 12px; color: var(--main); font-size: .9rem; }
+.link { font-size: .9rem; color: var(--main); }
+.note { padding: 18px 20px; border: 1px solid var(--border); background: #fff; border-radius: 14px; font-size: .95rem; }
+input:not([type="checkbox"]), textarea, select { min-height: 58px; padding: 12px 16px; background: #fff; border: 1px solid #a9bdc9; border-radius: 12px; font-size: 1rem; }
+input:not([type="checkbox"]):focus, textarea:focus { border-color: var(--main); }
+input[type="checkbox"] { accent-color: var(--main); }
+.error { color: #a02c23; }
+.top { align-items: center; }
+.top h1 { font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.home-screen { background: transparent; gap: 20px; }
+.home-screen .top { padding: 0 0 6px; border: 0; }
+.home-screen .top h1 { font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.home-screen .top .quiet { border: 1px solid var(--border); background: #fff; padding: 9px 14px; color: var(--main); }
+.home-screen .plant-card { padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: #fff; gap: 8px; }
+.plant-heading h2 { color: var(--ink); font-size: 1.2rem; }
+.plant-eyebrow, .plant-days { color: var(--rest); }
+.home-screen .plant-info { padding: 0; }
+.home-screen .plant-msg { color: var(--rest); font-size: .9rem; }
+.home-screen .garden-svg { height: 160px; max-height: 160px; }
+.home-screen .grid { gap: 12px; }
+.home-screen .activity { min-height: 112px; padding: 16px; border: 1px solid var(--border); background: #fff; color: var(--main); border-radius: 14px; font-size: 1rem; }
+.home-screen .activity.done { border-color: #a8cbb1; background: var(--green-soft); color: var(--green); }
+.home-screen .undo { color: var(--green); font-size: .8rem; }
+.home-screen .done-mark { color: var(--green); }
+.home-screen .link { color: var(--main); }
+.home-activity-title { font-size: 1.15rem; }
+.week { border: 1px solid var(--border); background: #fff; border-radius: 18px; padding: 22px; }
+.streak-count { color: var(--green); font-size: 2rem; letter-spacing: -.04em; }
+.streak-message { color: var(--rest); font-size: .9rem; }
+.streak-header h2 { font-size: .95rem; font-weight: 600; }
+.path { margin: 4px 0 0; }
+.step, .legend-item svg { color: var(--green); }
+.path-label { font-weight: 500; }
+.feedback { border-radius: 12px; font-weight: 500; }
+.feedback.success { border: 1px solid #b3d6bb; background: var(--green-soft); color: var(--green); }
+.feedback.milestone, .milestone-badge { border: 1px solid #e8ce8f; background: var(--milestone-bg); color: #755315; }
+.bottom-nav { max-width: 100%; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--border); gap: 6px; }
+.bottom-nav-4 .nav-item { border-radius: 12px; min-height: 58px; color: var(--rest); font-size: .76rem; }
+.nav-item.active { background: var(--soft); color: var(--main); }
+.bottom-nav-4 .nav-item.active { color: var(--main); }
+.demo-banner { border: 1px solid #ead7a8; background: #fff8e7; color: #715019; border-radius: 12px; padding: 14px 18px; font-size: .85rem; font-weight: 500; }
+.demo-badge { border: 0; background: #fff3cc; color: #755315; padding: 4px 10px; font-size: .7rem; }
+.chip-row { gap: 9px; }
+.chip { border: 1px solid #ccdce5; background: #fff; color: #405866; min-height: 48px; border-radius: 10px; padding: 9px 16px; }
+.chip[aria-pressed="true"] { background: var(--soft); color: #12568c; border-color: #88b6d4; }
+.exercise-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.exercise-card { border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.exercise-card-body { padding: 22px; gap: 16px; flex: 1; }
+.exercise-card-top h3 { font-size: 1.1rem; }
+.exercise-meta li { background: #f2f6f8; border-radius: 6px; }
+.exercise-start-btn { margin-top: auto; min-height: 52px; }
+.exercise-illustration { background: #eaf4f9; }
+.exercise-illustration.card { height: 150px; padding: 18px; }
+.exercise-illustration.hero { border: 0; border-radius: 14px; background: #eef6fa; height: 180px; }
+.player-screen { max-width: 780px; }
+.player-stage, .complete-card { border: 1px solid var(--border); background: #fff; border-radius: 18px; padding: 24px; }
+.player-progress { height: 7px; background: #dfe9ed; }
+.player-progress-fill { background: var(--main); }
+.timer-box { background: #f1f7fb; border-radius: 14px; }
+.timer-value { color: var(--main); font-variant-numeric: tabular-nums; }
+.ctrl-btn { border: 1px solid #ccdce5; background: #fff; color: var(--main); border-radius: 12px; }
+.ctrl-btn.primary-ctrl { background: var(--main); }
+.status-pill { background: var(--soft); color: var(--main); }
+.paused-banner { border: 1px solid #e8ce8f; border-radius: 12px; background: #fff8e7; }
+.dev-voice { border: 1px dashed #b8cad4; background: #f8fbfd; }
+.community-header { gap: 8px; }
+.community-subtitle { max-width: 40rem; color: var(--rest); }
+.create-invite-btn { align-self: flex-start; min-height: 54px; }
+.segmented-tabs { width: 100%; max-width: 680px; gap: 4px; background: #e9f0f4; border: 0; border-radius: 12px; padding: 5px; }
+.seg-tab { color: #405866; border-radius: 8px; padding: 10px; }
+.seg-tab.active { background: #fff; color: var(--main); box-shadow: 0 1px 3px #17394f12; }
+.locality-box { padding: 20px; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
+.locality-note { font-size: .85rem; }
+.invite-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.invite-card { padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.invite-icon { background: var(--soft); color: var(--main); border-radius: 12px; }
+.invite-status.status-available { color: var(--green); background: var(--green-soft); }
+.invite-status.status-joined { background: var(--green); }
+.invite-note { background: #f4f8fa; border-radius: 8px; padding: 12px; }
+.invite-meta { color: #405866; gap: 8px; }
+.invite-meta svg { color: var(--main); }
+.empty-state { border: 1px dashed #b8cbd5; border-radius: 16px; background: #fff; }
+.complete-invite-box, .share-box, .safety-box { border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+.complete-invite-box { border-color: #b3d6bb; background: var(--green-soft); }
+.share-preview { background: #f4f8fa; }
+.stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.stat-card { border: 1px solid var(--border); border-radius: 14px; padding: 22px; background: #fff; }
+.stat-card dt { font-size: .88rem; }
+.stat-value { color: var(--green); font-size: 1.65rem; font-weight: 700; }
+.plant-summary-card { grid-template-columns: 180px 1fr; padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
+.plant-summary-art .garden-svg { max-height: 150px; }
+.plant-summary-body { gap: 8px; }
+.stage-pill { background: var(--green-soft); color: var(--green); }
+.milestones-card { border: 1px solid var(--border); border-radius: 18px; padding: 24px; background: #fff; }
+.milestone-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.milestone-item { border: 1px solid var(--border); background: #f8fafb; border-radius: 12px; padding: 14px; }
+.milestone-item.reached { border-color: #bed8c5; background: var(--green-soft); }
+.milestone-item.reached .milestone-dot { background: var(--green); border-color: var(--green); }
+.milestone-item.reached .milestone-status { color: var(--green); }
+.welcome, .setup-screen, .settings-screen { max-width: 720px; min-height: auto; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 32px; margin: 32px auto 100px; gap: 22px; }
+.welcome { max-width: 560px; }
+.welcome > svg { color: var(--main); width: 64px; height: 64px; }
+.pick, .choice { border: 1px solid #ccdce5; color: var(--main); border-radius: 12px; background: #fff; }
+.pick { min-height: 130px; font-size: 1rem; }
+.pick svg { width: 42px; height: 42px; }
+.pick[aria-pressed="true"], .choice[aria-pressed="true"] { border: 2px solid var(--main); color: #12568c; background: var(--soft); }
+.pick-mark { border: 1px solid #a9bdc9; width: 27px; height: 27px; right: 10px; top: 10px; }
+.pick-mark svg { width: 20px; height: 20px; }
+.setup-screen .bottom { margin-top: 10px; }
+.living-tree { animation: none; }
+@media (min-width: 960px) {
+  .site-header { position: sticky; top: 0; z-index: 15; }
+  .bottom-nav { left: auto; bottom: auto; top: 11px; right: max(24px, calc((100vw - 1052px) / 2)); width: 620px; max-width: calc(100vw - 300px); padding: 0; border: 0; background: transparent; }
+  .bottom-nav-4 .nav-item { flex-direction: row; gap: 9px; min-height: 56px; padding: 10px 16px; font-size: .9rem; }
+  .screen.has-nav { padding-bottom: 48px; }
+  .home-screen { display: grid; grid-template-columns: 1fr 1.12fr; align-content: start; align-items: start; gap: 24px; }
+  .home-screen > .top, .home-screen > .home-activity-title, .home-screen > .grid, .home-screen > .link { grid-column: 1 / -1; }
+  .home-screen > .plant-card, .home-screen > .streak-card { min-height: 344px; height: 100%; }
+  .home-screen .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-screen .activity { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 12px; min-height: 98px; }
+  .home-screen .activity .undo { margin-left: auto; }
+  .home-screen .link { justify-self: start; }
+}
+@media (max-width: 767px) {
+  .site-header-inner { min-height: 64px; padding: 12px 20px; }
+  .site-brand { font-size: 1.2rem; }
+  .site-brand > svg { width: 21px; height: 21px; padding: 6px; }
+  .screen { padding: 22px 18px 100px; gap: 18px; min-height: calc(100dvh - 64px); }
+  .exercise-list, .invite-list { grid-template-columns: 1fr; gap: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stat-card { padding: 18px; }
+  .milestone-list { grid-template-columns: 1fr; }
+  .plant-summary-card { grid-template-columns: minmax(80px, 120px) 1fr; padding: 18px; gap: 14px; }
+  .welcome, .setup-screen, .settings-screen { width: calc(100% - 32px); margin: 22px auto 100px; padding: 22px; min-height: auto; }
+  .home-screen .plant-card { padding: 18px; }
+  .home-screen .plant-msg { font-size: .86rem; }
+  .home-screen .top { gap: 10px; }
+  .home-screen .top h1 { font-size: 1.25rem; }
+  .home-screen .top .quiet { padding: 8px 10px; font-size: .8rem; }
+  .week { padding: 20px; }
+  .streak-count { font-size: 1.75rem; }
+  .create-invite-btn { align-self: stretch; }
+  .player-stage { padding: 18px; }
+  .milestones-card { padding: 18px; }
+  .path li { min-width: 28px; }
+  .path { font-size: .8rem; }
+}
+@media (max-width: 380px) {
+  .plant-summary-card { grid-template-columns: 1fr; }
+  .plant-summary-art { max-width: 140px; }
+  .control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .milestone-item { flex-wrap: wrap; }
+  .milestone-status { margin-left: 42px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .primary:hover { background: #12568c; }
+  .quiet:hover, .chip:hover { background: #eef6fb; }
+  .pick:hover { background: #f3f8fb; }
+  .nav-item:hover { color: var(--main); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+/* Only the plant artwork sits inside the circular frame. */
+.home-screen > .plant-card {
+  align-items: center;
+  min-height: 0;
+  height: auto;
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  gap: 12px;
+}
+.home-screen .garden-frame {
+  width: 180px;
+  height: 180px;
+  flex-shrink: 0;
+  border: 1px solid #deeadf;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f1f7ef;
+  padding: 12px;
+}
+.home-screen .garden-scene { width: 100%; height: 100%; }
+.home-screen .garden-svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+.home-screen .watering-overlay { inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); }
+.home-screen .plant-info { max-width: 100%; }
+@media (min-width: 960px) {
+  .bottom-nav { width: 660px; }
+  .bottom-nav-4 .nav-item { padding: 10px; }
+  .bottom-nav-4 .nav-item span { white-space: nowrap; }
+}
+/* The plant belongs to the streak header, with no separate home-screen column. */
+.home-screen > .streak-card { grid-column: 1 / -1; }
+.home-screen .streak-header { flex-wrap: nowrap; }
+.home-screen .streak-header > :first-child { min-width: 0; flex: 1; }
+.streak-header-aside { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
+.home-screen .streak-plant .plant-card { padding: 0; gap: 0; border: 0; background: transparent; }
+.home-screen .streak-plant .garden-frame { width: 100px; height: 100px; padding: 5px; }
+.home-screen .streak-plant .watering-overlay { inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); }
+@media (max-width: 380px) {
+  .home-screen .streak-plant .garden-frame { width: 80px; height: 80px; }
+  .streak-header-aside { gap: 4px; }
+}

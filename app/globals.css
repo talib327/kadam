@@ -4,6 +4,9 @@
   --main: #14532d;
   --rest: #6b6256;
   --card: #ffffff;
+  --soft: #eef5ec;
+  --milestone-bg: #fdf3d7;
+  --milestone-border: #8a5a00;
 }
 
 * {
@@ -27,6 +30,18 @@ body {
 
 [lang="kn"] {
   font-family: var(--font-kn), var(--font-hi), sans-serif;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 button,
@@ -117,9 +132,15 @@ h2 {
   align-items: center;
   gap: 8px;
   align-self: flex-start;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  max-width: 100%;
   padding: 8px 16px;
   border: 2px solid var(--rest);
+  overflow-wrap: anywhere;
+}
+
+.quiet svg {
+  flex-shrink: 0;
 }
 
 .link {
@@ -248,12 +269,87 @@ input:not([type="checkbox"]) {
   min-height: 72px;
 }
 
-/* The week's path */
+/* Daily streak & week's path */
 
 .week {
   padding: 16px;
   border-radius: 20px;
   background: var(--card);
+}
+
+.streak-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.streak-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.streak-count {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--main);
+  overflow-wrap: anywhere;
+}
+
+.streak-message {
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.milestone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--milestone-border);
+  border-radius: 999px;
+  background: var(--milestone-bg);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.feedback svg {
+  flex-shrink: 0;
+}
+
+.feedback.success {
+  border: 2px solid var(--main);
+  background: var(--soft);
+  color: var(--main);
+}
+
+.feedback.milestone {
+  border: 2px solid var(--milestone-border);
+  background: var(--milestone-bg);
+  color: var(--ink);
+}
+
+.path-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--rest);
 }
 
 .progress {
@@ -267,7 +363,8 @@ input:not([type="checkbox"]) {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 8px 0 12px;
+  gap: 2px;
+  padding: 4px 0 8px;
   list-style: none;
   font-size: 0.9rem;
 }
@@ -276,6 +373,7 @@ input:not([type="checkbox"]) {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 38px;
 }
 
 .step {
@@ -286,12 +384,29 @@ input:not([type="checkbox"]) {
   color: var(--main);
 }
 
-.step:empty::before {
+/* Visually distinguish upcoming, missed, pending-today, and completed days without relying only on colour */
+.day-upcoming .step::before {
   content: "";
   width: 14px;
   height: 14px;
-  border: 2px solid var(--rest);
+  border: 2px dashed var(--rest);
   border-radius: 50%;
+}
+
+.day-pending .step::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.missed-mark {
+  color: var(--rest);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* Alternate left and right feet */
@@ -314,6 +429,91 @@ input:not([type="checkbox"]) {
   text-underline-offset: 6px;
 }
 
+.streak-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.path-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--rest);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-item svg {
+  color: var(--main);
+}
+
+.legend-missed {
+  font-size: 0.95rem;
+}
+
+.stats-btn {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Activity statistics screen */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--rest);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.stat-card dt {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--rest);
+  line-height: 1.4;
+}
+
+.stat-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--main);
+  overflow-wrap: anywhere;
+}
+
+.stat-star {
+  display: inline-flex;
+  color: var(--milestone-border);
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -329,9 +529,1213 @@ input:not([type="checkbox"]) {
   color: var(--main);
 }
 
+/* Bottom navigation */
+
+.screen.has-nav {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid var(--rest);
+  background: var(--card);
+}
+
+.bottom-nav-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav-4 .nav-item {
+  font-size: 0.72rem;
+  padding: 6px 2px;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  color: var(--rest);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.nav-item.active {
+  background: var(--soft);
+  color: var(--main);
+}
+
+/* Exercise library & cards */
+
+.demo-banner {
+  padding: 12px 14px;
+  border: 2px solid var(--milestone-border);
+  border-radius: 14px;
+  background: var(--milestone-bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border: 2px solid var(--milestone-border);
+  border-radius: 999px;
+  background: var(--milestone-bg);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 2px solid var(--rest);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--main);
+  background: var(--main);
+  color: #fff;
+}
+
+.exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exercise-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid var(--rest);
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.exercise-illustration {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: var(--soft);
+}
+
+.exercise-illustration.card {
+  height: 140px;
+  padding: 8px;
+}
+
+.exercise-illustration.hero {
+  height: min(36vh, 230px);
+  border: 2px solid var(--main);
+  border-radius: 20px;
+  padding: 12px;
+}
+
+.exercise-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.exercise-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exercise-card-top h3 {
+  font-size: 1.12rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.exercise-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--rest);
+}
+
+.exercise-meta li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.exercise-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+}
+
+/* Guided session player */
+
+.player-screen {
+  gap: 12px;
+}
+
+.player-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.player-title-group {
+  flex: 1;
+  min-width: 180px;
+}
+
+.player-step-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--main);
+}
+
+.stop-btn {
+  min-height: 52px;
+  padding: 6px 14px;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.player-progress {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5dfd2;
+}
+
+.player-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--main);
+}
+
+.player-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--main);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.status-pill.slow {
+  border: 2px solid var(--main);
+}
+
+.player-instruction {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.timer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.timer-label {
+  font-size: 0.85rem;
+  color: var(--rest);
+}
+
+.timer-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--main);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-done {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--main);
+}
+
+.paused-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 2px solid var(--milestone-border);
+  border-radius: 14px;
+  background: var(--milestone-bg);
+  text-align: center;
+}
+
+.begin-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60px;
+}
+
+.help-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2px solid var(--rest);
+  background: var(--bg);
+}
+
+.voice-feedback {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.player-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voice-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.voice-btn {
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
+  background: var(--card);
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.ctrl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 10px;
+  border: 2px solid var(--main);
+  background: var(--card);
+  color: var(--main);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.ctrl-btn:disabled {
+  border-color: var(--rest);
+  color: var(--rest);
+  opacity: 0.6;
+}
+
+.ctrl-btn.primary-ctrl {
+  background: var(--main);
+  color: #fff;
+}
+
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+}
+
+.dev-voice {
+  padding: 12px;
+  border: 2px dashed var(--rest);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 0.85rem;
+}
+
+.dev-voice summary {
+  min-height: 36px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dev-voice-note {
+  margin: 8px 0;
+  color: var(--rest);
+}
+
+/* Completion screen */
+
+.complete-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.complete-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--main);
+}
+
+.complete-time {
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.confirm-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-question {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.confirm-actions .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.confirm-no {
+  justify-content: center;
+  width: 100%;
+  min-height: 72px;
+}
+
+/* Mera Paudha — My Plant */
+
+.plant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.garden-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.garden-scene {
+  width: 100%;
+  line-height: 0;
+}
+
+.garden-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 232px;
+  border-radius: 18px;
+}
+
+.watering-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.plant-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plant-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plant-header h2 {
+  font-size: 1.25rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.stage-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.plant-msg {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.growth-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.growth-progress-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rest);
+}
+
+.growth-complete {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--main);
+}
+
+.dev-garden {
+  margin-top: 2px;
+}
+
+.dev-garden-actions {
+  margin-top: 8px;
+}
+
+.week-strip {
+  padding: 12px 14px;
+}
+
+.plant-summary-card {
+  display: grid;
+  grid-template-columns: minmax(112px, 140px) 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.plant-summary-art .garden-svg {
+  border-radius: 14px;
+}
+
+.plant-summary-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.plant-summary-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--rest);
+}
+
+.plant-summary-next {
+  font-size: 0.85rem;
+  color: var(--ink);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.milestones-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.milestone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid #e7dfd0;
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.milestone-item.reached {
+  border-color: var(--main);
+  background: var(--soft);
+}
+
+.milestone-dot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--rest);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--rest);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.milestone-item.reached .milestone-dot {
+  border-color: var(--main);
+  background: var(--main);
+  color: #fff;
+}
+
+.milestone-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.milestone-days {
+  font-size: 0.78rem;
+  color: var(--rest);
+}
+
+.milestone-status {
+  flex-shrink: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--rest);
+}
+
+.milestone-item.reached .milestone-status {
+  color: var(--main);
+}
+
+@media (max-width: 360px) {
+  .plant-summary-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Chalo Saath — Community Activity Invitations */
+
+.community-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.community-subtitle {
+  font-size: 0.92rem;
+  color: var(--rest);
+  line-height: 1.4;
+}
+
+.create-invite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 62px;
+}
+
+.segmented-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border: 2px solid #dfd7c7;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.seg-tab {
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: var(--rest);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.seg-tab.active {
+  background: var(--main);
+  color: #fff;
+}
+
+.locality-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.locality-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.locality-input {
+  min-height: 54px !important;
+  font-size: 1rem !important;
+}
+
+.locality-note {
+  font-size: 0.8rem;
+  color: var(--rest);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.invite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invite-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 2px solid var(--rest);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.invite-card.cancelled {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.invite-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.invite-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--main);
+}
+
+.invite-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.invite-heading h3 {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.invite-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.invite-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.invite-status.status-available {
+  background: var(--soft);
+  color: var(--main);
+}
+
+.invite-status.status-joined {
+  background: var(--main);
+  color: #fff;
+}
+
+.invite-status.status-full {
+  background: var(--milestone-bg);
+  color: var(--ink);
+  border: 1.5px solid var(--milestone-border);
+}
+
+.invite-status.status-cancelled,
+.invite-status.status-expired {
+  background: #ece7dd;
+  color: var(--rest);
+}
+
+.invite-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.invite-meta dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.invite-meta svg {
+  flex-shrink: 0;
+  color: var(--main);
+}
+
+.invite-note {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 0.88rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.invite-action-main {
+  flex: 1;
+  min-width: 110px;
+  min-height: 52px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 18px;
+  border: 2px dashed var(--rest);
+  border-radius: 20px;
+  background: var(--card);
+  text-align: center;
+}
+
+.empty-state svg {
+  color: var(--rest);
+}
+
+.wizard-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.detail-actions,
+.owner-actions,
+.complete-invite-box,
+.share-box,
+.safety-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.complete-invite-box,
+.share-box,
+.safety-box {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.complete-invite-box {
+  border: 2px solid var(--main);
+  background: var(--soft);
+}
+
+.share-preview {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 58px;
+  border-radius: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cancel-confirm,
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.my-invites-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .player-progress-fill {
+    transition: width 260ms ease-out;
+  }
+
+  .sway-gentle {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: plant-sway 4.8s ease-in-out infinite;
+  }
+
+  .sway-leaf-a {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: leaf-sway 3.6s ease-in-out infinite;
+  }
+
+  .sway-leaf-b {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: leaf-sway 4.1s ease-in-out infinite reverse;
+  }
+
+  .canopy-sway {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: canopy-breeze 5.5s ease-in-out infinite;
+  }
+
+  .sun-rays {
+    animation: sun-breathe 6.5s ease-in-out infinite;
+  }
+
+  .pollen {
+    animation: pollen-float 6s ease-in-out infinite;
+  }
+
+  .pollen-2 {
+    animation-delay: -1.8s;
+  }
+
+  .pollen-3 {
+    animation-delay: -3.2s;
+  }
+
+  .pollen-4 {
+    animation-delay: -4.6s;
+  }
+
+  .butterfly-a {
+    animation: flutter-a 8s ease-in-out infinite;
+  }
+
+  .butterfly-b {
+    animation: flutter-b 9.5s ease-in-out infinite;
+  }
+
+  .butterfly-wings {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wing-flap 0.45s ease-in-out infinite alternate;
+  }
+
+  .bird-glide {
+    animation: bird-drift 10s ease-in-out infinite;
+  }
+
+  .flower-bloom {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bloom-in 700ms ease-out;
+  }
+
+  .garden-scene.is-watering .sway-gentle,
+  .garden-scene.is-watering .canopy-sway {
+    animation-duration: 1.4s;
+  }
+
+  .water-can {
+    transform-box: fill-box;
+    transform-origin: right center;
+    animation: pour-tilt 2s ease-in-out;
+  }
+
+  .drop {
+    animation: drop-fall 1.1s ease-in infinite;
+  }
+
+  .drop-2 {
+    animation-delay: 0.2s;
+  }
+
+  .drop-3 {
+    animation-delay: 0.4s;
+  }
+
+  .drop-4 {
+    animation-delay: 0.55s;
+  }
+
+  .drop-5 {
+    animation-delay: 0.72s;
+  }
+
+  .ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ripple-out 1.2s ease-out infinite;
+  }
+
+  .ripple-2 {
+    animation-delay: 0.45s;
+  }
+
+  .celebration-burst circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: celebrate-sparkle 1.4s ease-out infinite;
+  }
+
+  @keyframes plant-sway {
+    0%, 100% { transform: rotate(-1.5deg); }
+    50% { transform: rotate(1.5deg); }
+  }
+
+  @keyframes leaf-sway {
+    0%, 100% { transform: rotate(-2.5deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+
+  @keyframes canopy-breeze {
+    0%, 100% { transform: rotate(-1deg) translateX(0); }
+    50% { transform: rotate(1deg) translateX(1.5px); }
+  }
+
+  @keyframes sun-breathe {
+    0%, 100% { opacity: 0.75; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes pollen-float {
+    0%, 100% { transform: translate(0, 0); opacity: 0.45; }
+    50% { transform: translate(5px, -8px); opacity: 0.85; }
+  }
+
+  @keyframes flutter-a {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-14px, -8px); }
+    50% { transform: translate(-6px, 6px); }
+    75% { transform: translate(10px, -6px); }
+  }
+
+  @keyframes flutter-b {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(14px, -10px); }
+    66% { transform: translate(4px, 8px); }
+  }
+
+  @keyframes wing-flap {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0.45); }
+  }
+
+  @keyframes bird-drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-16px, -4px); }
+  }
+
+  @keyframes bloom-in {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes pour-tilt {
+    0% { opacity: 0; transform: translateY(-6px) rotate(10deg); }
+    18%, 78% { opacity: 1; transform: translateY(0) rotate(-6deg); }
+    100% { opacity: 0; transform: translateY(-4px) rotate(10deg); }
+  }
+
+  @keyframes drop-fall {
+    0% { opacity: 0; transform: translateY(-10px); }
+    25% { opacity: 1; }
+    85% { opacity: 0.9; transform: translateY(44px); }
+    100% { opacity: 0; transform: translateY(50px); }
+  }
+
+  @keyframes ripple-out {
+    0% { opacity: 0.8; transform: scale(0.4); }
+    100% { opacity: 0; transform: scale(1.65); }
+  }
+
+  @keyframes celebrate-sparkle {
+    0% { opacity: 0; transform: scale(0.3); }
+    50% { opacity: 1; transform: scale(1.2); }
+    100% { opacity: 0; transform: scale(0.6) translateY(-10px); }
+  }
+
   .step svg {
     animation: press 320ms ease-out;
+  }
+
+  .feedback.success,
+  .feedback.milestone {
+    animation: gentle-rise 360ms ease-out;
+  }
+
+  .milestone-badge {
+    animation: gentle-pop 420ms ease-out;
   }
 
   @keyframes press {
@@ -340,4 +1744,46 @@ input:not([type="checkbox"]) {
       transform: scale(1.4);
     }
   }
+
+  @keyframes gentle-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes gentle-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+  }
+}
+/* Quiet home: one living tree, then accessible activity controls. */
+.home-screen { background: #faf7ee; gap: 14px; }
+.home-screen .top { align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e7e4d7; }
+.home-screen .top h1 { font-size: 1.15rem; font-weight: 600; }
+.home-screen .top .quiet { border: 0; padding: 8px; font-size: .85rem; color: #55644e; }
+.home-screen .plant-card { padding: 16px; gap: 8px; border: 1px solid #e5e9df; border-radius: 24px; background: #fff; text-align: center; }
+.plant-heading { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.plant-eyebrow { font-size: .8rem; color: #647257; }
+.plant-heading h2 { font-size: 1.25rem; font-weight: 600; color: #294734; overflow-wrap: anywhere; max-width: 100%; }
+.home-screen .garden-frame { overflow: visible; border-radius: 0; }
+.home-screen .garden-svg { height: clamp(150px, 36vw, 180px); max-height: 180px; border-radius: 0; width: 100%; }
+.home-screen .plant-info { align-items: center; gap: 6px; padding: 0 12px; }
+.home-screen .plant-msg { font-size: .9rem; color: #52614b; justify-content: center; }
+.home-screen .plant-msg.milestone { border: 0; background: transparent; padding: 0; }
+.plant-days { color: #65715a; font-size: .8rem; }
+.home-activity-title { font-size: 1rem; font-weight: 600; }
+.home-screen .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-screen .activity { min-height: 100px; border: 1px solid #d7decd; border-radius: 18px; background: #edf0e3; color: #294734; font-size: 1rem; padding: 14px 10px; }
+.home-screen .activity > svg { width: 34px; height: 34px; }
+.home-screen .activity.done { background: #e2ebd9; border-color: #8caa79; }
+.home-screen .done-mark { font-size: .8rem; }
+.home-screen .undo { font-size: .75rem; }
+.home-screen .link { color: #5f6e52; font-size: .85rem; }
+.home-screen .dev-garden { margin-top: 20px; text-align: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .living-tree { transform-origin: 180px 214px; animation: living-tree-breeze 7s ease-in-out infinite; }
+  @keyframes living-tree-breeze { 0%, 100% { transform: rotate(-.6deg); } 50% { transform: rotate(.6deg); } }
 }

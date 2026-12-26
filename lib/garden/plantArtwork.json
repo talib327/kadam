@@ -1,0 +1,84 @@
+{
+  "seed": {
+    "file": "/plants/emerging-seedling-v2.webp",
+    "width": 700,
+    "height": 640,
+    "bounds": [
+      180,
+      172,
+      320,
+      341
+    ]
+  },
+  "sprout": {
+    "file": "/plants/emerging-seedling-v2.webp",
+    "width": 700,
+    "height": 640,
+    "bounds": [
+      180,
+      172,
+      320,
+      341
+    ]
+  },
+  "seedling": {
+    "width": 427,
+    "height": 640,
+    "bounds": [
+      70,
+      75,
+      277,
+      520
+    ]
+  },
+  "young_plant": {
+    "width": 585,
+    "height": 640,
+    "bounds": [
+      74,
+      45,
+      426,
+      555
+    ]
+  },
+  "flowering": {
+    "width": 640,
+    "height": 640,
+    "bounds": [
+      36,
+      18,
+      565,
+      609
+    ]
+  },
+  "young_tree": {
+    "width": 640,
+    "height": 640,
+    "bounds": [
+      76,
+      30,
+      474,
+      589
+    ]
+  },
+  "fruit_tree": {
+    "width": 640,
+    "height": 640,
+    "bounds": [
+      46,
+      26,
+      546,
+      595
+    ]
+  },
+  "mature_garden": {
+    "width": 640,
+    "height": 640,
+    "bounds": [
+      3,
+      2,
+      637,
+      629
+    ]
+  }
+}
