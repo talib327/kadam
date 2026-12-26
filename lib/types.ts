@@ -12,6 +12,7 @@ export type State = {
   name: string;
   /** Optional user-chosen name for their virtual plant (Mera Paudha). */
   plantName?: string;
+  voiceGreeting?: boolean;
   activities: Activity[];
   goals: Goal[];
   logs: Log[];

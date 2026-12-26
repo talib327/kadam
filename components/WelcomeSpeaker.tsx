@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Lang } from "@/lib/types";
+import { greetingId } from "@/lib/welcome";
+import { welcomeAudio } from "@/lib/welcomeAudio";
+import { messages } from "@/messages";
+import { Icon } from "./Icon";
+
+// Today remounts when returning from other screens.
+let entered = false;
+
+export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean }) {
+  const t = messages[lang].welcome;
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const player = useRef<HTMLAudioElement | null>(null);
+
+  function stop() {
+    const audio = player.current;
+    player.current = null;
+    if (audio) {
+      audio.pause();
+      if (audio.src) URL.revokeObjectURL(audio.src);
+    }
+    setBusy(false);
+  }
+
+  async function play() {
+    if (player.current) return;
+    const audio = new Audio();
+    player.current = audio;
+    setBusy(true);
+    setNotice("");
+    try {
+      const blob = await welcomeAudio(greetingId(lang));
+      if (player.current !== audio) return;
+      audio.src = URL.createObjectURL(blob);
+      audio.onended = stop;
+      audio.onerror = () => {
+        if (player.current === audio) {
+          setNotice(t.error);
+          stop();
+        }
+      };
+      await audio.play();
+    } catch (error) {
+      if (player.current !== audio) return;
+      setNotice(error instanceof DOMException && error.name === "NotAllowedError" ? t.tap : t.error);
+      stop();
+    }
+  }
+
+  useEffect(() => {
+    // Defer until after Strict Mode replays mount effects.
+    const timer = window.setTimeout(() => {
+      if (entered) return;
+      entered = true;
+      if (enabled && !document.hidden) void play();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [lang, enabled]);
+
+  return (
+    <>
+      <button type="button" className="welcome-speaker" aria-label={t.play}
+        title={t.play} disabled={busy} onClick={play}>
+        <Icon name="volume" size={22} />
+      </button>
+      <span role="status" className="welcome-notice">{notice}</span>
+    </>
+  );
+}

@@ -241,3 +241,11 @@ input[type="checkbox"] { accent-color: var(--main); }
   .home-screen .streak-plant .garden-frame { width: 80px; height: 80px; }
   .streak-header-aside { gap: 4px; }
 }
+
+.welcome-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; flex: 1; }
+.welcome-heading h1 { overflow-wrap: anywhere; }
+.welcome-speaker { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--main); background: var(--soft); }
+.welcome-notice { flex-basis: 100%; color: var(--rest); font-size: .85rem; }
+.welcome-notice:empty { display: none; }
+.welcome-setting { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.welcome-setting input { flex: none; width: 22px; height: 22px; }

@@ -11,6 +11,7 @@ type Props = { state: State; today: string; onClose: () => void };
 
 export function Settings({ state, onClose }: Props) {
   const [lang, setLang] = useState<Lang>(state.lang);
+  const [voiceGreeting, setVoiceGreeting] = useState(state.voiceGreeting ?? false);
   const [name, setName] = useState(state.name);
   const [plantName, setPlantName] = useState(state.plantName ?? "");
   const [activities, setActivities] = useState(state.activities);
@@ -22,6 +23,7 @@ export function Settings({ state, onClose }: Props) {
     if (!activities.length) return setError(t.activitiesError);
     update((s) => ({
       lang,
+      voiceGreeting: voiceGreeting || undefined,
       name: name.trim(),
       plantName: plantName.trim() || undefined,
       activities,
@@ -55,6 +57,12 @@ export function Settings({ state, onClose }: Props) {
             </button>
           ))}
         </div>
+
+        <label className="welcome-setting">
+          <input type="checkbox" checked={voiceGreeting}
+            onChange={(event) => setVoiceGreeting(event.target.checked)} />
+          {t.welcome.setting}
+        </label>
 
         <h2>
           <label htmlFor="name">{t.name}</label>

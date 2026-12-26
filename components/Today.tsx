@@ -10,6 +10,7 @@ import { messages, type Messages } from "@/messages";
 import { ActivityStats } from "./ActivityStats";
 import { DailyStreak } from "./DailyStreak";
 import { VirtualPlant, type PlantFeedback } from "./garden/VirtualPlant";
+import { WelcomeSpeaker } from "./WelcomeSpeaker";
 import { Heading } from "./Heading";
 import { Icon } from "./Icon";
 
@@ -90,7 +91,10 @@ export function Today({ state, today, onSettings }: Props) {
   return (
     <main className="screen has-nav home-screen">
       <header className="top">
-        <h1>{t.greeting(state.name)}</h1>
+        <div className="welcome-heading">
+          <h1>{t.greeting(state.name)}</h1>
+          <WelcomeSpeaker lang={state.lang} enabled={state.voiceGreeting === true} />
+        </div>
         <button type="button" className="quiet" onClick={onSettings}>
           <Icon name="settings" size={28} />
           {t.settings}

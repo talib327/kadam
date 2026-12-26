@@ -16,6 +16,12 @@ export const en: Messages = {
   adult: "I am 18 years old or older",
   adultError: "Please check this box to continue",
   start: "Get started",
+  welcome: {
+    setting: "Play a voice greeting when Kadam opens",
+    play: "Play welcome greeting",
+    tap: "Tap the speaker to hear the greeting.",
+    error: "Voice greeting unavailable. Try again later.",
+  },
   greeting: (name) => `Hello, ${name}`,
   thisWeek: "This week",
   progress: (n, goal) => `${n} of ${goal} days`,
