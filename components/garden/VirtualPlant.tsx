@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEV_PREVIEW_DAYS, getGardenProgress, getGardenProgressFromDays } from "@/lib/garden/growth";
+import { getGardenProgress } from "@/lib/garden/growth";
 import type { PlantStageId } from "@/lib/garden/types";
 import type { Log } from "@/lib/types";
 import type { Messages } from "@/messages";
 import { Icon } from "@/components/Icon";
 import { GardenScene } from "./GardenScene";
-import { PlantGrowth, plantViewBox } from "./PlantGrowth";
+import { TodayPlant } from "./TodayPlant";
+import { plantViewBox } from "./PlantGrowth";
 import { WateringAnimation } from "./WateringAnimation";
 
 export type PlantFeedback =
@@ -27,7 +28,6 @@ type Props = {
 
 const WATER_ANIMATION_MS = 2200;
 const CELEBRATE_ANIMATION_MS = 2600;
-const IS_DEV = process.env.NODE_ENV !== "production";
 
 export function VirtualPlant({
   logs,
@@ -38,19 +38,13 @@ export function VirtualPlant({
   hasPriorActivity,
   feedback,
 }: Props) {
-  const [showPreview, setShowPreview] = useState(false);
-  useEffect(() => { setShowPreview(IS_DEV && new URLSearchParams(window.location.search).get("plantPreview") === "1"); }, []);
-  const [previewDays, setPreviewDays] = useState<number | null>(null);
   const [wateringKey, setWateringKey] = useState(0);
   const [celebratingKey, setCelebratingKey] = useState(0);
   const [isWatering, setIsWatering] = useState(false);
   const [isCelebrating, setIsCelebrating] = useState(false);
 
   const g = t.garden;
-  const progress =
-    IS_DEV && previewDays !== null
-      ? getGardenProgressFromDays(previewDays)
-      : getGardenProgress(logs, today);
+  const progress = getGardenProgress(logs, today);
 
   const isTree =
     progress.stage.id === "young_tree" ||
@@ -77,18 +71,6 @@ export function VirtualPlant({
     };
   }, [feedback]);
 
-  function replayWater() {
-    setWateringKey((k) => k + 1);
-    setIsWatering(true);
-    window.setTimeout(() => setIsWatering(false), WATER_ANIMATION_MS);
-  }
-
-  function replayCelebrate() {
-    setCelebratingKey((k) => k + 1);
-    setIsCelebrating(true);
-    window.setTimeout(() => setIsCelebrating(false), CELEBRATE_ANIMATION_MS);
-  }
-
   const displayName = plantName?.trim() || g.defaultPlantName;
   const stageName = g.stages[progress.stage.id];
 
@@ -112,7 +94,7 @@ export function VirtualPlant({
       <div className="plant-heading sr-only"><span className="plant-eyebrow">{stageName}</span><h2 id="plant-name-heading">{displayName}</h2></div>
       <div className="garden-frame">
         <GardenScene stage={progress.stage.id} watering={isWatering} celebrating={isCelebrating}>
-          <PlantGrowth stage={progress.stage.id} />
+          <TodayPlant stage={progress.stage.id} />
         </GardenScene>
         <WateringAnimation key={wateringKey} active={isWatering} isTree={isTree} viewBox={plantViewBox(progress.stage.id)} />
       </div>
@@ -132,42 +114,6 @@ export function VirtualPlant({
 
         <p className="plant-days">{g.activeDaysCount(progress.totalActiveDays)}</p>
       </div>
-
-      {showPreview && (
-        <details className="dev-voice dev-garden">
-          <summary>{g.devPreviewSummary}</summary>
-          <p className="dev-voice-note">{g.devPreviewHint}</p>
-          <div className="chip-row">
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={previewDays === null}
-              onClick={() => setPreviewDays(null)}
-            >
-              {t.today}
-            </button>
-            {DEV_PREVIEW_DAYS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                className="chip"
-                aria-pressed={previewDays === d}
-                onClick={() => setPreviewDays(d)}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-          <div className="chip-row dev-garden-actions">
-            <button type="button" className="chip" onClick={replayWater}>
-              {g.devReplayWater}
-            </button>
-            <button type="button" className="chip" onClick={replayCelebrate}>
-              {g.devReplayCelebrate}
-            </button>
-          </div>
-        </details>
-      )}
     </section>
   );
 }

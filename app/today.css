@@ -1,0 +1,383 @@
+/* The primary screens share a palette. Keep the catalog and players independent. */
+.today-brand { display: none; }
+body:has(.home-screen, [data-guided-moves], [data-groups-home]) {
+  --journey-paper: #fff8eb;
+  --journey-green: #14532d;
+  --journey-sage: #e8f1dd;
+  --journey-ink: #1f2a24;
+  --journey-line: #d6cfc0;
+  --journey-muted: #6b6256;
+  background: var(--journey-paper);
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) :is(.toolbar, .root-nav) {
+  color: var(--journey-ink);
+  background: var(--journey-paper);
+  border-color: var(--journey-line);
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar {
+  gap: 0;
+  border: none;
+  padding: 5px clamp(8px, 2vw, 24px);
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar :is(.language svg, time) { display: none; }
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar :is(button, .language, select) {
+  border: 0;
+  min-height: 56px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--journey-ink);
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar button { min-width: 56px; padding: 0 6px; }
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .language { max-width: 100%; padding: 0; }
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav button {
+  color: var(--journey-ink);
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.35;
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav button[aria-current] {
+  color: var(--journey-green);
+  font-weight: 650;
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav button[aria-current] svg {
+  color: var(--journey-green);
+  stroke-width: 2.8;
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .speak {
+  color: var(--journey-ink);
+  background: #f2a900;
+  border: 3px solid var(--journey-ink);
+  min-height: 80px;
+  padding: 10px 24px;
+  border-radius: 60px;
+  font-size: 1.33rem;
+  font-weight: 550;
+  box-shadow: none;
+  white-space: normal;
+}
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .speak:focus-visible { outline-color: var(--journey-green); }
+.root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .speak svg { height: 28px; width: 28px; }
+.root-shell .screen:has([data-guided-moves]) > h1 {
+  color: var(--journey-muted);
+  font-size: 1.05rem;
+  font-weight: 450;
+  letter-spacing: normal;
+  width: min(760px, 100%);
+  margin: 0 auto -10px;
+}
+.root-shell .screen.home-screen {
+  --main: var(--journey-green);
+  --ink: var(--journey-ink);
+  --rest: var(--journey-muted);
+  --soft: var(--journey-sage);
+  --bg: var(--journey-paper);
+  --border: var(--journey-line);
+  --gutter: clamp(16px, 4vw, 38px);
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-auto-rows: max-content;
+  max-width: 860px;
+  gap: 16px;
+  padding: 6px var(--gutter) 48px;
+  animation: none;
+  font-size: 1.11rem;
+}
+.today-intro, .today-intro > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.today-intro > div { flex: 1; min-width: 0; gap: 2px 10px; justify-content: space-between; }
+.today-intro h1 { font-size: 1.42rem; font-weight: 530; letter-spacing: normal; }
+.today-intro time { color: var(--rest); font-size: 1rem; }
+.today-intro .welcome-speaker { background: transparent; width: 56px; min-height: 56px; }
+.today-intro .welcome-notice:empty { display: none; }
+.today-intro .welcome-notice:not(:empty) { flex-basis: 100%; }
+.home-screen > .streak-card.today-week {
+  display: block;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 18px var(--gutter) 20px;
+  border: none;
+  background: var(--soft);
+  box-shadow: none;
+  border-radius: 0;
+}
+.home-screen h2, .home-screen .diary h2 {
+  font-size: 1.45rem;
+  font-weight: 520;
+  color: var(--ink);
+  letter-spacing: normal;
+}
+.week-overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+}
+.week-overview .streak-plant { grid-row: 1 / 3; align-self: start; }
+.home-screen .week-overview .streak-plant .garden-frame {
+  width: clamp(64px, 17vw, 82px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  background: #d7e9bf;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 5px;
+  pointer-events: none;
+}
+.home-screen .week-overview .streak-plant .watering-overlay {
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+}
+.week-overview .streak-plant, .week-overview .plant-card { min-width: 0; width: auto; }
+.week-days {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0,1fr));
+  margin: 10px 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  padding: 0;
+}
+.week-days li { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
+.week-dot {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #858b79;
+}
+.day-done .week-dot { border: none; color: var(--main); }
+.day-done .week-dot svg { height: 100%; }
+.week-dot .rest-dash { width: 9px; height: 2px; background: var(--rest); }
+.week-days .is-today { color: var(--main); font-weight: 650; }
+.is-today .week-dot { outline: 3px solid var(--main); outline-offset: 1px; border: 0; }
+.today-week summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  cursor: pointer;
+  color: var(--rest);
+  list-style: none;
+}
+.today-week summary::-webkit-details-marker { display: none; }
+.today-week details[open] summary svg { transform: rotate(180deg); }
+.today-week .streak-count { font-size: 1.08rem; font-weight: 450; color: inherit; }
+.today-week details[open] > * + * { margin-bottom: 10px; }
+.today-week .rest-note { padding: 0; font-size: 1rem; }
+.today-week .streak-footer .path-legend { font-size: 1rem; }
+.today-log { scroll-margin-top: 100px; }
+.today-list { margin: 2px 0 12px; }
+.today-list .activity-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+/* The two full height buttons retain their existing actions. Their labels form
+   the visible controls, so the whole 120px row has generous tap targets. */
+.home-screen .today-list .activity-row .activity,
+.home-screen .today-list .activity-row .start-time {
+  min-height: 120px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  color: var(--ink);
+  font-weight: 450;
+  font-size: 1.25rem;
+  background: transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  text-align: start;
+}
+.home-screen .today-list .activity-row .activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+}
+.today-list .quick-log, .today-list .start-time span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 2px solid var(--main);
+  border-radius: 9px;
+  font-size: 1.33rem;
+  font-weight: 500;
+}
+.today-list .quick-log {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  min-width: 76px;
+}
+.today-list .start-time span { background: var(--main); color: white; }
+.today-list .activity small { font-size: 1rem; color: var(--rest); }
+.today-list .logged-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--main);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.today-list button:active:not(:disabled) { background: var(--soft); }
+.today-log .paper.diary { border: none; padding: 0; background: none; box-shadow: none; }
+.today-log .entry { gap: 8px; font-size: 1.1rem; }
+.today-log .entry svg { color: var(--main); }
+.today-log .entry strong { font-weight: 550; }
+.today-log .diary-actions { margin-bottom: 18px; }
+.today-log :is(.diary-actions, .entry) button { min-height: 56px; font-size: 1.05rem; }
+.today-log .diary p, .today-log .entry time { font-size: 1rem; }
+.today-log .entry:last-child { border-bottom: none; }
+.today-log .active-timer { margin-bottom: 22px; background: var(--soft); color: var(--main); border-radius: 10px; }
+.today-log .timer-actions button {
+  background: var(--bg);
+  border: 1px solid #9aaf91;
+  min-height: 56px;
+  color: var(--main);
+  font-size: 1rem;
+}
+.today-log .timer-actions button:focus-visible { outline-color: var(--main); }
+.today-list .activity:not(.done) .quick-log { grid-row: 1; }
+@media (max-width: 959px) {
+  body:has(.home-screen, [data-guided-moves], [data-groups-home]) .site-header { display: none; }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .today-brand {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+    min-height: 56px;
+    color: var(--journey-green);
+    font-size: 1.17rem;
+    font-weight: 680;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .today-brand span { display: flex; transform: rotate(-12deg); }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar select { padding-inline: 0; }
+  .today-brand svg:first-child { translate: 1px 5px; }
+  /* Keep voice and navigation in their own rows, clear of scrollable content. */
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    container-type: inline-size;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar {
+    position: static;
+    flex: none;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav {
+    flex: none;
+    position: static;
+    min-height: calc(4rem + env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .speak {
+    position: static;
+    flex: none;
+    align-self: center;
+    translate: none;
+    margin-block: 9px;
+    width: fit-content;
+    padding-inline: 20px;
+  }
+  .root-shell .screen:is(.home-screen, :has([data-guided-moves]), [data-groups-home]) {
+    flex: 1;
+    overflow-y: auto;
+    align-content: start;
+    padding-bottom: 20px;
+    scroll-padding-bottom: 12px;
+    margin-block: 0;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) :is(button, summary, select) {
+    scroll-margin-block: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .today-list .quick-log { min-width: 74px; }
+  .home-screen .week-overview h2 { font-size: 1.32rem; }
+  .today-intro > div { gap: 1px 5px; }
+  .today-list .quick-log, .today-list .start-time span { padding-inline: 9px; }
+}
+@media (min-width: 960px) {
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .speak {
+    width: calc(var(--rail) - 32px);
+    left: 16px;
+    padding-inline: 10px;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav { padding-bottom: 150px; }
+}
+/* Let labels wrap and stack according to the space left at the user's font size. */
+@container (width < 21.5rem) {
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0,1fr));
+    justify-items: center;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar .language {
+    grid-column: 4 / span 3;
+    justify-self: end;
+  }
+  .today-brand { grid-column: 1 / span 3; }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar button { grid-column: span 2; }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar select { max-width: 100%; }
+}
+@container (width < 20rem) {
+  .today-list .activity-row { grid-template-columns: minmax(0,1fr) minmax(0, 42%); }
+  .home-screen .today-list .activity-row .activity {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+  }
+  .today-list .start-time span { flex-wrap: wrap; }
+}
+@container (width < 28rem) {
+  :is([lang="hi"], [lang="kn"]) .today-list .activity-row {
+    grid-template-columns: minmax(0,1fr) minmax(0, 43%);
+  }
+  :is([lang="hi"], [lang="kn"]) .home-screen .today-list .activity-row .activity {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+  }
+  :is([lang="hi"], [lang="kn"]) .today-list .start-time span { flex-wrap: wrap; }
+}
+@container (width < 15rem) {
+  .week-overview { grid-template-columns: minmax(0,1fr); row-gap: 8px; }
+  .week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+}
+@container (width < 13rem) {
+  .root-shell .screen:is(.home-screen, :has([data-guided-moves]), [data-groups-home]) {
+    overflow: visible;
+    flex: none;
+  }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .root-nav { grid-template-columns: 1fr; }
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) .toolbar .language,
+  .today-brand { grid-column: 1 / -1; }
+  .week-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .today-brand { white-space: normal; }
+  .home-screen .today-list .activity-row { grid-template-columns: minmax(0,1fr); }
+  .home-screen .today-list .activity-row .start-time { width: 100%; }
+}
+@media (max-height: 560px) and (max-width: 959px) {
+  .root-shell:has(.home-screen, [data-guided-moves], [data-groups-home]) { height: auto; }
+  .root-shell .screen:is(.home-screen, :has([data-guided-moves]), [data-groups-home]) { overflow: visible; flex: none; }
+}

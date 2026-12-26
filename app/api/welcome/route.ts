@@ -1,3 +1,4 @@
+import { getSarvamFeatureStatus } from "@/lib/sarvam/config";
 import type { GreetingId } from "../../../lib/welcome";
 
 const greetings: Record<GreetingId, string> = {
@@ -32,12 +33,21 @@ async function synthesize(id: GreetingId, key: string) {
     redirect: "error",
     signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new Error("Speech unavailable");
+  if (!response.ok) {
+    console.warn(`[welcome] Sarvam TTS returned HTTP ${response.status} for ${id}`);
+    throw new Error("Speech unavailable");
+  }
   const { audios } = await response.json();
-  if (!Array.isArray(audios) || typeof audios[0] !== "string") throw new Error("Missing audio");
+  if (!Array.isArray(audios) || typeof audios[0] !== "string") {
+    console.warn(`[welcome] Sarvam TTS missing audio array for ${id}`);
+    throw new Error("Missing audio");
+  }
   const wav = Buffer.from(audios[0], "base64");
   if (wav.length <= 44 || wav.toString("ascii", 0, 4) !== "RIFF" ||
-      wav.toString("ascii", 8, 12) !== "WAVE") throw new Error("Invalid audio");
+      wav.toString("ascii", 8, 12) !== "WAVE") {
+    console.warn(`[welcome] Sarvam TTS returned invalid WAV header for ${id}`);
+    throw new Error("Invalid audio");
+  }
   return new Uint8Array(wav);
 }
 
@@ -58,7 +68,7 @@ export async function POST(request: Request) {
   if (params.size !== 1 || !id || !Object.hasOwn(greetings, id)) {
     return new Response(null, { status: 400 });
   }
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  if (request.headers.get("sec-fetch-site") !== "same-origin") {
     return new Response(null, { status: 403 });
   }
   // Next.js can expose an empty stream even for a bodyless POST.
@@ -75,8 +85,16 @@ export async function POST(request: Request) {
       reader.releaseLock();
     }
   }
-  const key = process.env.SARVAM_API_KEY?.trim();
-  if (!key) return new Response(null, { status: 503 });
+  const gate = getSarvamFeatureStatus("SARVAM_WELCOME_ENABLED");
+  // Fail closed by default unless explicitly enabled and global kill switch is off.
+  if (!gate.ok) {
+    console.warn(`[welcome] 503 (${gate.reason}) — no Sarvam request made`);
+    return new Response(null, {
+      status: 503,
+      headers: { "X-Kadam-Reason": gate.reason },
+    });
+  }
+  const key = gate.key;
 
   // Only nine possible entries. Share in-flight work and drop failures for retry.
   let clip = clips.get(id);

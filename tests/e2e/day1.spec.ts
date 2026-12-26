@@ -25,7 +25,7 @@ async function setUp(page: Page, lang: "hi" | "kn" | "en", activities?: ("walk" 
 }
 
 for (const lang of ["hi", "kn", "en"] as const) {
-  test(`${lang}: set up, water plant, reload, check Progress, and undo`, async ({ page }) => {
+  test(`${lang}: set up, water plant, reload, check streak, and undo`, async ({ page }) => {
     const t = await setUp(page, lang);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(page.getByText(t.garden.seedWelcome)).toBeAttached();
@@ -37,12 +37,14 @@ for (const lang of ["hi", "kn", "en"] as const) {
     await page.reload();
     await expect(page.getByText(t.garden.wateredToday)).toBeAttached();
 
-    await page.getByRole("navigation", { name: t.navLabel }).getByRole("button", { name: t.navProgress, exact: true }).tap();
-    await expect(page.getByRole("heading", { name: t.statsTitle })).toBeVisible();
-    await expect(page.getByText(t.streakDays(1)).first()).toBeVisible();
-    await expect(page.getByText(t.garden.milestonesTitle)).toBeVisible();
+    const nav = page.getByRole("navigation", { name: t.navLabel });
+    await expect(nav.getByRole("button")).toHaveCount(3);
+    await expect(nav.getByRole("button", { name: t.navProgress, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: t.statsOpen })).toHaveCount(0);
+    await page.locator(".today-week summary").tap();
+    await expect(page.locator(".streak-count")).toHaveText(t.streakLabel(1));
+    await expect(page.getByRole("button", { name: t.statsOpen })).toHaveCount(0);
 
-    await page.getByRole("button", { name: t.navToday }).tap();
     await page.getByRole("button", { name: t.undo }).tap();
     await expect(page.getByText(t.garden.seedWelcome)).toBeAttached();
   });
@@ -92,7 +94,7 @@ test("settings remove weekly goal controls while preserving legacy goals in stor
   expect(saved.goals).toEqual([{ weekStart: "2026-12-21", days: 4 }]);
 });
 
-test("3-day stage celebration appears on homepage and streak milestone appears in Progress", async ({ page }) => {
+test("3-day stage celebration appears on homepage and streak milestone appears in streak details", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-25T06:00:00Z"));
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -116,7 +118,7 @@ test("3-day stage celebration appears on homepage and streak milestone appears i
   await page.getByRole("button", { name: t.activity.walk }).tap();
   await expect(page.getByText(t.garden.stageReached(t.garden.stages.seedling))).toBeAttached();
 
-  await page.getByRole("navigation", { name: t.navLabel }).getByRole("button", { name: t.navProgress, exact: true }).tap();
+  await page.locator(".today-week summary").tap();
   await expect(page.getByText(t.milestoneMessage(3))).toBeVisible();
 });
 

@@ -9,12 +9,14 @@ type Props = {
   t: Messages;
   status: SessionStatus;
   canPrev: boolean;
+  slower: boolean;
   onSpeak: () => void;
   onMic: () => void;
   onPrev: () => void;
   onRepeat: () => void;
   onPauseToggle: () => void;
   onNext: () => void;
+  onSlowerToggle: () => void;
   onHelp: () => void;
   onSimulateCommand: (phrase: string) => void;
   lastIntent?: VoiceIntent | null;
@@ -25,12 +27,14 @@ export function ExerciseControls({
   t,
   status,
   canPrev,
+  slower,
   onSpeak,
   onMic,
   onPrev,
   onRepeat,
   onPauseToggle,
   onNext,
+  onSlowerToggle,
   onHelp,
   onSimulateCommand,
 }: Props) {
@@ -44,6 +48,14 @@ export function ExerciseControls({
         <button type="button" className="quiet voice-btn" onClick={onSpeak}>
           <Icon name="volume" size={26} />
           <span>{ex.speaker}</span>
+        </button>
+        <button
+          type="button"
+          className="quiet voice-btn"
+          aria-pressed={slower}
+          onClick={onSlowerToggle}
+        >
+          <span>{slower ? ex.normalSpeedBtn : ex.slowerBtn}</span>
         </button>
         <button type="button" className="quiet voice-btn" onClick={onMic}>
           <Icon name="mic" size={26} />

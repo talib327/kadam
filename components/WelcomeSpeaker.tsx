@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
 import type { Lang } from "@/lib/types";
 import { greetingId } from "@/lib/welcome";
 import { welcomeAudio } from "@/lib/welcomeAudio";
@@ -15,6 +16,7 @@ export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const player = useRef<HTMLAudioElement | null>(null);
+  const audioOwnerRef = useRef<symbol>(Symbol("welcome-speaker"));
 
   function stop() {
     const audio = player.current;
@@ -28,6 +30,7 @@ export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean
 
   async function play() {
     if (player.current) return;
+    stopAllAppAudio(audioOwnerRef.current);
     const audio = new Audio();
     player.current = audio;
     setBusy(true);
@@ -52,6 +55,7 @@ export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean
   }
 
   useEffect(() => {
+    const unregister = registerAudioStopper(audioOwnerRef.current, stop);
     // Defer until after Strict Mode replays mount effects.
     const timer = window.setTimeout(() => {
       if (entered) return;
@@ -59,6 +63,7 @@ export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean
       if (enabled && !document.hidden) void play();
     }, 0);
     return () => {
+      unregister();
       clearTimeout(timer);
       stop();
     };

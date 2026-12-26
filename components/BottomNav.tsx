@@ -1,41 +1,33 @@
 "use client";
 
+import { BookOpen, House, UsersRound } from "lucide-react";
 import type { Messages } from "@/messages";
-import { Icon } from "./Icon";
 
-export type AppTab = "today" | "exercise" | "community" | "progress";
+export type AppTab = "today" | "exercise" | "community";
 
-type Props = {
-  active: AppTab;
-  t: Messages;
-  onChange: (tab: AppTab) => void;
-};
+type Props = { active: AppTab; t: Messages; onChange: (tab: AppTab) => void };
 
 export function BottomNav({ active, t, onChange }: Props) {
-  const items: { id: AppTab; label: string; icon: "footprint" | "yoga" | "group" | "stats" }[] = [
-    { id: "today", label: t.navToday, icon: "footprint" },
-    { id: "exercise", label: t.navExercise, icon: "yoga" },
-    { id: "community", label: t.navCommunity, icon: "group" },
-    { id: "progress", label: t.navProgress, icon: "stats" },
-  ];
-
+  const items = [
+    ["today", t.navToday, House],
+    ["community", t.navCommunity, UsersRound],
+    ["exercise", t.navExercise, BookOpen],
+  ] as const;
   return (
-    <nav className="bottom-nav bottom-nav-4" aria-label={t.navLabel}>
-      {items.map((item) => {
-        const isCurrent = active === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={isCurrent ? "nav-item active" : "nav-item"}
-            aria-current={isCurrent ? "page" : undefined}
-            onClick={() => onChange(item.id)}
-          >
-            <Icon name={item.icon} size={24} />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+    <nav className="root-nav" aria-label={t.navLabel}>
+      {items.map(([id, label, Symbol]) => (
+        <button
+          key={id}
+          aria-current={id === active ? "page" : undefined}
+          onClick={() => {
+            onChange(id);
+            window.scrollTo(0, 0);
+          }}
+        >
+          <Symbol aria-hidden size={25} />
+          <span>{label}</span>
+        </button>
+      ))}
     </nav>
   );
 }

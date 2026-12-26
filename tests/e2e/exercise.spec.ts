@@ -21,17 +21,19 @@ async function seedUser(page: Page, lang: "hi" | "kn" | "en") {
 }
 
 for (const lang of ["hi", "kn", "en"] as const) {
-  test(`${lang}: bottom nav switches between Today, Exercise, and Progress`, async ({ page }) => {
+  test(`${lang}: bottom nav switches between Today, Groups, and Learn with no Progress tab`, async ({ page }) => {
     const t = await seedUser(page, lang);
     const nav = page.getByRole("navigation", { name: t.navLabel });
     await expect(nav).toBeVisible();
+    await expect(nav.getByRole("button")).toHaveCount(3);
+    await expect(nav.getByRole("button", { name: t.navProgress })).toHaveCount(0);
 
     await nav.getByRole("button", { name: t.navExercise }).tap();
     await expect(page.getByRole("heading", { name: t.exercise.title })).toBeVisible();
     await expect(page.getByText(t.exercise.demoBanner)).toBeVisible();
 
-    await nav.getByRole("button", { name: t.navProgress }).tap();
-    await expect(page.getByRole("heading", { name: t.statsTitle })).toBeVisible();
+    await nav.getByRole("button", { name: t.navCommunity }).tap();
+    await expect(page.getByRole("heading", { name: t.community.title })).toBeVisible();
 
     await nav.getByRole("button", { name: t.navToday }).tap();
     await expect(page.getByRole("heading", { name: t.greeting("Savitri") })).toBeVisible();
@@ -45,10 +47,10 @@ test("exercise library filters categories, runs session controls, and never auto
 
   // Filter by chair-based category
   await page.getByRole("button", { name: ex.categories.chair_based }).tap();
-  await expect(page.locator(".exercise-card")).toHaveCount(1);
+  await expect(page.locator('[data-section="demo-catalog"] .exercise-card')).toHaveCount(1);
 
   // Start the chair-based demo session
-  await page.getByRole("button", { name: ex.start }).tap();
+  await page.locator('[data-section="demo-catalog"]').getByRole("button", { name: ex.start }).tap();
   await expect(page.getByText(ex.stepOf(1, 3)).first()).toBeVisible();
   // Bottom nav is hidden in full-screen player
   await expect(page.getByRole("navigation", { name: t.navLabel })).toHaveCount(0);
@@ -85,7 +87,7 @@ test("developer simulated voice commands control the player in Hindi and Kannada
   const t = await seedUser(page, "hi");
   const ex = t.exercise;
   await page.getByRole("button", { name: t.navExercise }).tap();
-  await page.locator(".exercise-start-btn").first().tap();
+  await page.locator('[data-section="demo-catalog"] .exercise-start-btn').first().tap();
 
   await page.locator(".dev-voice summary").tap();
   await page.getByRole("button", { name: "अगला बताओ" }).tap();

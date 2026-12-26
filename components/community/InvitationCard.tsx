@@ -8,6 +8,7 @@ import type { Invitation } from "@/lib/community/types";
 import { addDays } from "@/lib/streak";
 import type { Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
+import { Clock3, MapPin, UsersRound, Share2 } from "lucide-react";
 import { Icon } from "@/components/Icon";
 
 type Props = {
@@ -69,30 +70,31 @@ export function InvitationCard({
 
       <dl className="invite-meta">
         <div>
+          <dt className="sr-only">{c.chooseDate}</dt>
+          <dd>
+            <Clock3 size={21} aria-hidden />
+            <span>{dateLabel}, {timeLabel}</span>
+          </dd>
+        </div>
+        <div>
           <dt className="sr-only">{c.meetingPlaceLabel}</dt>
           <dd>
-            <Icon name="location" size={18} />
+            <MapPin size={21} aria-hidden />
             <span>
-              {meetingPoint} ({invitation.locality})
+              {isOwner || status === "joined" ? `${meetingPoint} (${invitation.locality})` : invitation.locality}
             </span>
           </dd>
         </div>
         <div>
-          <dt className="sr-only">{c.chooseDate}</dt>
+          <dt className="sr-only">{c.maxPeopleLabel}</dt>
           <dd>
-            <strong>{dateLabel}</strong>, {timeLabel}
+            <UsersRound size={21} aria-hidden />
+            <span>{c.participants(invitation.participantIds.length, invitation.maxParticipants)}</span>
           </dd>
         </div>
         <div>
           <dt className="sr-only">{c.organisedBy(organiserName)}</dt>
           <dd>{c.organisedBy(organiserName)}</dd>
-        </div>
-        <div>
-          <dt className="sr-only">{c.maxPeopleLabel}</dt>
-          <dd>
-            <Icon name="group" size={18} />
-            <span>{c.participants(invitation.participantIds.length, invitation.maxParticipants)}</span>
-          </dd>
         </div>
       </dl>
 
@@ -117,7 +119,7 @@ export function InvitationCard({
           )}
           {onShare && status !== "cancelled" && (
             <button type="button" className="quiet" aria-label={c.share} onClick={() => onShare(invitation)}>
-              <Icon name="share" size={20} />
+              <Share2 size={21} aria-hidden /> {c.share}
             </button>
           )}
         </div>

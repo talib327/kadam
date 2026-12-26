@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   filterDiscoveryInvitations,
   LOCAL_USER_ID,
@@ -13,6 +13,9 @@ import { update } from "@/lib/store";
 import { addLog } from "@/lib/streak";
 import { ACTIVITIES, type Activity, type Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
+import { Groups } from "./Groups";
+import { Info } from "lucide-react";
+import styles from "./GroupsHome.module.css";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { CreateInvitation } from "./CreateInvitation";
@@ -27,6 +30,8 @@ type Props = {
   userName: string;
   t: Messages;
   repository?: CommunityRepository;
+  initialActivityFilter?: Activity | "all";
+  filterKey?: number;
 };
 
 type CommunityView = "discover" | "my" | "joined";
@@ -37,16 +42,43 @@ export function CommunityHome({
   userName,
   t,
   repository = defaultCommunityRepository,
+  initialActivityFilter = "all",
+  filterKey = 0,
 }: Props) {
   const c = t.community;
   const [community, setCommunity] = useState<CommunityState | null>(null);
   const [view, setView] = useState<CommunityView>("discover");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
-  const [activityFilter, setActivityFilter] = useState<Activity | "all">("all");
+  const [activityFilter, setActivityFilter] = useState<Activity | "all">(initialActivityFilter);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Invitation | null>(null);
   const [toast, setToast] = useState("");
+  const invitationsHeading = useRef<HTMLElement>(null);
+  const inInvitationFlow = creating || !!editing || !!selectedId;
+  const returnToInvitations = useRef(false);
+  const shownFilter = useRef(0);
+
+  // Return to invitations after a detail view, or reveal the results of a voice filter.
+  useEffect(() => {
+    if (inInvitationFlow) {
+      returnToInvitations.current = true;
+    } else if (invitationsHeading.current && (returnToInvitations.current || shownFilter.current !== filterKey)) {
+      shownFilter.current = filterKey;
+      returnToInvitations.current = false;
+      invitationsHeading.current.scrollIntoView({ block: "start" });
+    }
+  }, [inInvitationFlow, filterKey, !!community]);
+
+  useEffect(() => {
+    if (filterKey > 0) {
+      setActivityFilter(initialActivityFilter);
+      setView("discover");
+      setSelectedId(null);
+      setCreating(false);
+      setEditing(null);
+    }
+  }, [initialActivityFilter, filterKey]);
 
   useEffect(() => {
     setCommunity(repository.load(today));
@@ -172,19 +204,27 @@ export function CommunityHome({
   }
 
   return (
-    <main className="screen has-nav">
-      <header className="community-header">
-        <Heading>{c.title}</Heading>
-        <p className="community-subtitle">{c.subtitle}</p>
+    <main data-groups-home className={`screen has-nav ${styles.screen}`}>
+      <Heading>{t.navCommunity}</Heading>
+      <LocalitySelector
+        value={community.selectedLocality}
+        t={t}
+        onChange={(loc) => setCommunity(repository.setLocality(loc, today))}
+      />
+      <Groups lang={lang} area={community.selectedLocality} />
+      <header ref={invitationsHeading} className={styles.invitationHeading}>
+        <h2>{c.title}</h2>
+        <p>{c.subtitle}</p>
       </header>
 
-      <p className="demo-banner" role="note">
+      <p className={styles.notice} role="note">
+        <Info size={23} aria-hidden />
         {c.demoBanner}
       </p>
 
       <button
         type="button"
-        className="primary create-invite-btn"
+        className={`primary ${styles.createInvitation}`}
         onClick={() => {
           setToast("");
           setCreating(true);
@@ -194,7 +234,7 @@ export function CommunityHome({
         {c.createBtn}
       </button>
 
-      <div className="segmented-tabs" role="tablist" aria-label={c.title}>
+      <div className={styles.tabs} role="tablist" aria-label={c.title}>
         {(
           [
             { id: "discover", label: c.discoverTab },
@@ -206,8 +246,23 @@ export function CommunityHome({
             key={tab.id}
             type="button"
             role="tab"
-            className={view === tab.id ? "seg-tab active" : "seg-tab"}
             aria-selected={view === tab.id}
+            tabIndex={view === tab.id ? 0 : -1}
+            onKeyDown={(event) => {
+              const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+              if (!tabs) return;
+              const current = Array.from(tabs).indexOf(event.currentTarget);
+              const target = {
+                ArrowRight: (current + 1) % tabs.length,
+                ArrowLeft: (current + tabs.length - 1) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1,
+              }[event.key];
+              if (target === undefined) return;
+              event.preventDefault();
+              tabs[target].focus();
+              tabs[target].click();
+            }}
             onClick={() => setView(tab.id)}
           >
             {tab.label}
@@ -224,54 +279,26 @@ export function CommunityHome({
 
       {view === "discover" && (
         <>
-          <LocalitySelector
-            value={community.selectedLocality}
-            t={t}
-            onChange={(loc) => setCommunity(repository.setLocality(loc, today))}
-          />
-
-          <div className="filter-group">
-            <div className="chip-row" role="group" aria-label={c.chooseDate}>
-              {(
-                [
-                  { id: "all", label: c.allDays },
-                  { id: "today", label: t.today },
-                  { id: "tomorrow", label: c.tomorrow },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className="chip"
-                  aria-pressed={timeFilter === opt.id}
-                  onClick={() => setTimeFilter(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="chip-row" role="group" aria-label={c.stepActivity}>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={activityFilter === "all"}
-                onClick={() => setActivityFilter("all")}
-              >
-                {c.allActivities}
-              </button>
+          <div className={styles.filters}>
+            <select
+              aria-label={c.chooseDate}
+              value={timeFilter}
+              onChange={(e) => setTimeFilter(e.currentTarget.value as TimeFilter)}
+            >
+              <option value="all">{c.allDays}</option>
+              <option value="today">{t.today}</option>
+              <option value="tomorrow">{c.tomorrow}</option>
+            </select>
+            <select
+              aria-label={c.stepActivity}
+              value={activityFilter}
+              onChange={(e) => setActivityFilter(e.currentTarget.value as Activity | "all")}
+            >
+              <option value="all">{c.allActivities}</option>
               {ACTIVITIES.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  className="chip"
-                  aria-pressed={activityFilter === a}
-                  onClick={() => setActivityFilter(a)}
-                >
-                  {t.activity[a]}
-                </button>
+                <option key={a} value={a}>{t.activity[a]}</option>
               ))}
-            </div>
+            </select>
           </div>
 
           {discovered.length === 0 ? (

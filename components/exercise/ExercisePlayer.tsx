@@ -1,6 +1,17 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
+import {
+  ExerciseAudioPlayer,
+  type AudioElementLike,
+  type NarrationPlaybackStatus,
+} from "@/lib/exercise/audioPlayer";
+import {
+  resolveNarrationAsset,
+  resolveStartNarrationQueue,
+  type NarrationAsset,
+} from "@/lib/exercise/narration";
 import {
   applyConfirmedExerciseLog,
   formatTimer,
@@ -17,6 +28,7 @@ import { Icon } from "@/components/Icon";
 import { ExerciseComplete } from "./ExerciseComplete";
 import { ExerciseControls } from "./ExerciseControls";
 import { ExerciseIllustration } from "./ExerciseIllustration";
+import { useWakeLock } from "./useWakeLock";
 
 type Props = {
   exercise: ExerciseItem;
@@ -25,6 +37,10 @@ type Props = {
   t: Messages;
   onExit: () => void;
   voiceService?: VoiceService;
+  /** Optional audio factory for deterministic tests using synthetic local fixtures. */
+  createAudio?: (src: string) => AudioElementLike;
+  /** Optional approved safety intro text per language (only for approved exercises). */
+  approvedSafetyText?: Partial<Record<Lang, string>>;
 };
 
 export function ExercisePlayer({
@@ -34,21 +50,63 @@ export function ExercisePlayer({
   t,
   onExit,
   voiceService = defaultVoiceService,
+  createAudio,
+  approvedSafetyText,
 }: Props) {
   const [state, dispatch] = useReducer(sessionReducer, INITIAL_SESSION_STATE);
   const [voiceMessage, setVoiceMessage] = useState<string>("");
+  const [narrationStatus, setNarrationStatus] = useState<NarrationPlaybackStatus>("idle");
   const [decision, setDecision] = useState<"pending" | "logged" | "demo" | "declined" | "duplicate">("pending");
   const ex = t.exercise;
 
-  // Start the session cleanly when mounted or when the exercise changes.
+  const queueRef = useRef<NarrationAsset[]>([]);
+  const playerRef = useRef<ExerciseAudioPlayer | null>(null);
+  const activeStepRef = useRef<number>(0);
+  const audioOwnerRef = useRef<symbol>(Symbol("exercise-player"));
+
+  // Reuse existing Wake Lock hook: active only while session is actively running.
+  useWakeLock(state.status === "ACTIVE");
+
+  // Keep a single audio controller for this player instance.
   useEffect(() => {
+    const player = new ExerciseAudioPlayer({
+      createAudio,
+      callbacks: {
+        onStatus: (next) => setNarrationStatus(next),
+        onEnded: () => {
+          // Advance only through an explicit start queue (e.g. approved safety -> step 0).
+          // Audio ending NEVER auto-advances exercise steps or logs activity.
+          const next = queueRef.current.shift();
+          if (next) {
+            void player.play(next.src, 0);
+          }
+        },
+      },
+    });
+    playerRef.current = player;
+    const unregister = registerAudioStopper(audioOwnerRef.current, () => {
+      queueRef.current = [];
+      player.stopAndReset();
+    });
+    return () => {
+      unregister();
+      queueRef.current = [];
+      player.stopAndReset();
+      playerRef.current = null;
+      voiceService.stopSpeaking();
+    };
+  }, [createAudio, voiceService]);
+
+  // Initialize session cleanly when mounted or when the exercise changes.
+  // ZERO narration plays before the user explicitly taps Start / Begin / Listen.
+  useEffect(() => {
+    queueRef.current = [];
+    playerRef.current?.stopAndReset();
     dispatch({ type: "START", exercise });
     setDecision("pending");
     setVoiceMessage("");
-    return () => {
-      voiceService.stopSpeaking();
-    };
-  }, [exercise, voiceService]);
+    activeStepRef.current = 0;
+  }, [exercise]);
 
   // Transition STARTING -> INSTRUCTION on step 0 immediately after initialization.
   useEffect(() => {
@@ -56,6 +114,18 @@ export function ExercisePlayer({
       dispatch({ type: "SHOW_INSTRUCTION" });
     }
   }, [state.status]);
+
+  // Stop previous-language audio immediately if the app language changes mid-session.
+  useEffect(() => {
+    queueRef.current = [];
+    playerRef.current?.stopAndReset();
+    setVoiceMessage("");
+  }, [lang]);
+
+  // Keep local audio playbackRate synchronized with the slower toggle (1.0x vs 0.8x).
+  useEffect(() => {
+    playerRef.current?.setSlow(state.slower);
+  }, [state.slower]);
 
   // Single guarded timer: only ticks while ACTIVE, always cleaned up on state change/unmount.
   useEffect(() => {
@@ -71,40 +141,104 @@ export function ExercisePlayer({
   const totalSteps = currentExercise.steps.length;
   const progressPct = Math.round(((state.stepIndex + 1) / totalSteps) * 100);
 
-  async function speakCurrent(overrideSlow?: boolean) {
-    const isSlow = overrideSlow ?? state.slower;
-    try {
-      await voiceService.speak(step.instruction[lang], {
-        lang,
-        rate: isSlow ? "slow" : "normal",
-      });
-      setVoiceMessage(ex.mockSpoken(isSlow));
-    } catch {
-      setVoiceMessage(ex.mockVoiceError);
+  function stopNarration() {
+    queueRef.current = [];
+    playerRef.current?.stopAndReset();
+  }
+
+  async function playStepNarration(stepIndex: number) {
+    const targetStep = currentExercise.steps[stepIndex];
+    if (!targetStep || !playerRef.current) return;
+    stopAllAppAudio(audioOwnerRef.current);
+    queueRef.current = [];
+    const asset = resolveNarrationAsset(currentExercise, targetStep.id, lang, {
+      safetyText: approvedSafetyText,
+    });
+    if (!asset) {
+      setNarrationStatus("unavailable");
+      return;
     }
+    await playerRef.current.play(asset.src, 0);
+  }
+
+  async function startSessionNarration() {
+    if (!playerRef.current) return;
+    stopAllAppAudio(audioOwnerRef.current);
+    const queue = resolveStartNarrationQueue(currentExercise, lang, approvedSafetyText);
+    const [first, ...rest] = queue;
+    queueRef.current = rest;
+    if (!first) {
+      setNarrationStatus("unavailable");
+      return;
+    }
+    await playerRef.current.play(first.src, 0);
+  }
+
+  async function handleSpeak() {
+    if (state.status === "PAUSED") {
+      await playerRef.current?.repeat(true);
+      return;
+    }
+    await playStepNarration(state.stepIndex);
   }
 
   function handleMicClick() {
     setVoiceMessage(ex.mockVoiceNote);
   }
 
+  function handleBeginStep() {
+    dispatch({ type: "BEGIN_STEP" });
+    if (state.stepIndex === 0) {
+      void startSessionNarration();
+    } else {
+      void playStepNarration(state.stepIndex);
+    }
+  }
+
   function handlePauseToggle() {
     if (state.status === "PAUSED") {
       dispatch({ type: "RESUME" });
+      void playerRef.current?.resume();
     } else if (state.status === "STARTING" || state.status === "INSTRUCTION") {
-      dispatch({ type: "BEGIN_STEP" });
+      handleBeginStep();
     } else {
+      queueRef.current = [];
+      playerRef.current?.pause();
       voiceService.stopSpeaking();
       dispatch({ type: "PAUSE" });
     }
   }
 
   function handleRepeat() {
+    const stayPaused = state.status === "PAUSED";
     dispatch({ type: "REPEAT" });
-    void speakCurrent();
+    void playerRef.current?.repeat(stayPaused);
+  }
+
+  function handleNext() {
+    stopNarration();
+    const nextIdx = activeStepRef.current + 1;
+    dispatch({ type: "NEXT" });
+    if (nextIdx < totalSteps) {
+      activeStepRef.current = nextIdx;
+      void playStepNarration(nextIdx);
+    }
+  }
+
+  function handlePrev() {
+    stopNarration();
+    const prevIdx = Math.max(0, activeStepRef.current - 1);
+    dispatch({ type: "PREVIOUS" });
+    activeStepRef.current = prevIdx;
+    void playStepNarration(prevIdx);
+  }
+
+  function handleSlowerToggle() {
+    dispatch({ type: "SLOWER" });
   }
 
   function handleStop() {
+    stopNarration();
     voiceService.stopSpeaking();
     dispatch({ type: "STOP" });
   }
@@ -119,26 +253,30 @@ export function ExercisePlayer({
       setVoiceMessage(ex.mockCommandHeard(phrase, result.intent));
       switch (result.intent) {
         case "NEXT":
-          dispatch({ type: "NEXT" });
+          handleNext();
           break;
         case "PREVIOUS":
-          dispatch({ type: "PREVIOUS" });
+          handlePrev();
           break;
         case "REPEAT":
-          dispatch({ type: "REPEAT" });
-          void speakCurrent();
+          handleRepeat();
           break;
         case "PAUSE":
+          queueRef.current = [];
+          playerRef.current?.pause();
           voiceService.stopSpeaking();
           dispatch({ type: "PAUSE" });
           break;
         case "RESUME":
-          if (state.status === "PAUSED") dispatch({ type: "RESUME" });
-          else dispatch({ type: "BEGIN_STEP" });
+          if (state.status === "PAUSED") {
+            dispatch({ type: "RESUME" });
+            void playerRef.current?.resume();
+          } else {
+            handleBeginStep();
+          }
           break;
         case "SLOWER":
-          dispatch({ type: "SLOWER" });
-          void speakCurrent(!state.slower);
+          handleSlowerToggle();
           break;
         case "STOP":
           handleStop();
@@ -154,6 +292,7 @@ export function ExercisePlayer({
 
   function handleConfirmYes() {
     if (state.completionLogged) return;
+    stopNarration();
     const outcome: { reason: "logged" | "demo" | "declined" | "already_logged" | "duplicate" } = {
       reason: "demo",
     };
@@ -167,8 +306,14 @@ export function ExercisePlayer({
   }
 
   function handleConfirmNo() {
+    stopNarration();
     dispatch({ type: "MARK_LOGGED" });
     setDecision("declined");
+  }
+
+  function handleExit() {
+    stopNarration();
+    onExit();
   }
 
   if (state.status === "COMPLETED" || state.status === "EXITED") {
@@ -182,10 +327,21 @@ export function ExercisePlayer({
         decision={decision}
         onConfirmYes={handleConfirmYes}
         onConfirmNo={handleConfirmNo}
-        onDone={onExit}
+        onDone={handleExit}
       />
     );
   }
+
+  const narrationNotice =
+    narrationStatus === "playing"
+      ? ex.narrationPlaying
+      : narrationStatus === "paused"
+        ? ex.narrationPaused
+        : narrationStatus === "autoplay_blocked"
+          ? ex.narrationAutoplayBlocked
+          : narrationStatus === "unavailable"
+            ? ex.narrationUnavailable
+            : "";
 
   return (
     <main className="screen player-screen">
@@ -203,10 +359,10 @@ export function ExercisePlayer({
       <div
         className="player-progress"
         role="progressbar"
+        aria-label={ex.stepOf(state.stepIndex + 1, totalSteps)}
         aria-valuemin={1}
         aria-valuemax={totalSteps}
         aria-valuenow={state.stepIndex + 1}
-        aria-label={ex.stepOf(state.stepIndex + 1, totalSteps)}
       >
         <div className="player-progress-fill" style={{ width: `${progressPct}%` }} />
       </div>
@@ -245,11 +401,17 @@ export function ExercisePlayer({
           <button
             type="button"
             className="primary begin-step-btn"
-            onClick={() => dispatch({ type: "BEGIN_STEP" })}
+            onClick={handleBeginStep}
           >
             <Icon name="play" size={24} />
             {ex.beginStep}
           </button>
+        )}
+
+        {narrationNotice && (
+          <p className="voice-feedback" role="status">
+            {narrationNotice}
+          </p>
         )}
 
         {state.helpVisible && (
@@ -273,12 +435,14 @@ export function ExercisePlayer({
         t={t}
         status={state.status}
         canPrev={state.stepIndex > 0}
-        onSpeak={() => void speakCurrent()}
+        slower={state.slower}
+        onSpeak={() => void handleSpeak()}
         onMic={handleMicClick}
-        onPrev={() => dispatch({ type: "PREVIOUS" })}
+        onPrev={handlePrev}
         onRepeat={handleRepeat}
         onPauseToggle={handlePauseToggle}
-        onNext={() => dispatch({ type: "NEXT" })}
+        onNext={handleNext}
+        onSlowerToggle={handleSlowerToggle}
         onHelp={() => dispatch({ type: "HELP" })}
         onSimulateCommand={handleSimulateCommand}
       />

@@ -151,6 +151,14 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
     case "REPEAT": {
       if (!state.exercise) return state;
       if (state.status === "COMPLETED" || state.status === "EXITED" || state.status === "IDLE") return state;
+      // Preserve PAUSED state when repeating while paused unless user explicitly resumes.
+      if (state.status === "PAUSED") {
+        return {
+          ...state,
+          repeatCount: state.repeatCount + 1,
+          helpVisible: false,
+        };
+      }
       return {
         ...state,
         status: "INSTRUCTION",

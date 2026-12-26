@@ -172,6 +172,9 @@ describe("community invitation repository", () => {
 
   it("generates Hindi and Kannada WhatsApp share messages without personal info", () => {
     const [walk] = buildDemoInvitations(TODAY);
+    const shared = buildShareMessage({...walk,isDemo:false,meetingPoint:"Private place",demoLabels:undefined}, "en", TODAY, messages.en);
+    expect(shared).toContain(walk.locality);
+    expect(shared).not.toContain("Private place");
     const hiMsg = buildShareMessage(walk, "hi", TODAY, messages.hi);
     const knMsg = buildShareMessage(walk, "kn", TODAY, messages.kn);
 

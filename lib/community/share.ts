@@ -15,7 +15,7 @@ export function buildShareMessage(
   t: Messages,
 ): string {
   const activityName = t.activity[inv.activity];
-  const meetingPoint = getLocalizedInvitationField(inv, "meetingPoint", lang);
+  const meetingPoint = inv.isDemo ? getLocalizedInvitationField(inv, "meetingPoint", lang) : inv.locality;
   const timeText = formatTimeDisplay(inv.time, lang);
   const dateText =
     inv.date === today

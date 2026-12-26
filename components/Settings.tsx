@@ -13,7 +13,6 @@ export function Settings({ state, onClose }: Props) {
   const [lang, setLang] = useState<Lang>(state.lang);
   const [voiceGreeting, setVoiceGreeting] = useState(state.voiceGreeting ?? false);
   const [name, setName] = useState(state.name);
-  const [plantName, setPlantName] = useState(state.plantName ?? "");
   const [activities, setActivities] = useState(state.activities);
   const [error, setError] = useState("");
   const t = messages[lang];
@@ -25,7 +24,8 @@ export function Settings({ state, onClose }: Props) {
       lang,
       voiceGreeting: voiceGreeting || undefined,
       name: name.trim(),
-      plantName: plantName.trim() || undefined,
+      // Retain previously saved plant name untouched even though naming is hidden.
+      plantName: s.plantName,
       activities,
       // Retain legacy weekly goal data untouched for backwards compatibility.
       goals: s.goals,
@@ -74,18 +74,6 @@ export function Settings({ state, onClose }: Props) {
           maxLength={30}
           value={name}
           onChange={(e) => setName(e.target.value)}
-        />
-
-        <h2>
-          <label htmlFor="plant-name">{t.garden.plantNameLabel}</label>
-        </h2>
-        <input
-          id="plant-name"
-          name="plantName"
-          maxLength={24}
-          placeholder={t.garden.plantNamePlaceholder}
-          value={plantName}
-          onChange={(e) => setPlantName(e.target.value)}
         />
 
         <h2>{t.activitiesTitle}</h2>

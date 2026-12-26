@@ -22,11 +22,17 @@ export type DailyStats = {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Unique valid active dates on or before today (future dates never count). */
+function isValidIsoDate(date: string): boolean {
+  if (!ISO_DATE.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+/** Unique valid active dates on or before today (future and invalid calendar dates never count). */
 export function activeDateSet(logs: Log[], today: string): Set<string> {
   const dates = new Set<string>();
   for (const log of logs) {
-    if (ISO_DATE.test(log.date) && log.date <= today) dates.add(log.date);
+    if (isValidIsoDate(log.date) && log.date <= today) dates.add(log.date);
   }
   return dates;
 }

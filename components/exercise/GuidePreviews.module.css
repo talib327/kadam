@@ -1,0 +1,57 @@
+.guides {
+  color: var(--journey-ink);
+  max-width: 760px;
+  width: 100%;
+  margin-inline: auto;
+}
+.guides h2, .guides h3 {
+  font-weight: 500;
+  letter-spacing: normal;
+  color: inherit;
+  line-height: 1.4;
+}
+.guides h2 { font-size: 1.55rem; }
+.guides h3 { font-size: 1.25rem; }
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--journey-sage);
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+}
+.notice svg { flex: none; color: var(--journey-green); }
+.notice strong { display: block; font-weight: 600; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 5vw, 32px);
+  min-height: 120px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--journey-line);
+}
+.row > svg {
+  flex: none;
+  width: clamp(64px, 22vw, 94px);
+  height: auto;
+  color: var(--journey-green);
+}
+.row circle { fill: currentColor; stroke: none; }
+.row > div { min-width: 0; }
+.row p { font-size: 1.1rem; }
+.row button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: transparent;
+  padding: 0;
+  color: var(--journey-green);
+  font-size: 1.12rem;
+  font-weight: 550;
+  min-height: 56px;
+  text-align: start;
+}
+.row button:hover { text-decoration: underline; }
+.row button svg { flex: none; }

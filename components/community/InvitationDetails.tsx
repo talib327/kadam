@@ -17,6 +17,8 @@ import type { Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
+import type { MembershipRole } from "@/lib/announcements/types";
+import { AnnouncementsSection } from "./AnnouncementsSection";
 import { InvitationCard } from "./InvitationCard";
 
 type Props = {
@@ -51,6 +53,11 @@ export function InvitationDetails({
   const c = t.community;
   const status = getInvitationStatus(invitation, LOCAL_USER_ID);
   const isOwner = invitation.organiserId === LOCAL_USER_ID;
+  const announcementRole: MembershipRole = isOwner
+    ? "organiser"
+    : status === "joined"
+      ? "approved"
+      : "none";
   const canComplete = canConfirmActivityCompletion(invitation, LOCAL_USER_ID, today);
   const shareText = buildShareMessage(invitation, lang, today, t);
 
@@ -183,6 +190,15 @@ export function InvitationDetails({
           </div>
         </section>
       )}
+
+      {/* Announcements (local demo mode; server auth & RLS required for Phase 3B) */}
+      <AnnouncementsSection
+        groupId={invitation.id}
+        role={announcementRole}
+        actorId={LOCAL_USER_ID}
+        actorName={isOwner ? c.youLabel : invitation.organiserName}
+        lang={lang}
+      />
 
       {/* Safety controls (local prototype only) */}
       {!isOwner && (

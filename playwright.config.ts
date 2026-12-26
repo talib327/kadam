@@ -10,5 +10,18 @@ export default defineConfig({
     hasTouch: true,
     isMobile: true,
   },
-  webServer: { command: "npm run build && npm start -- -p 3210", port: 3210, reuseExistingServer: !process.env.CI, timeout: 120_000 },
+  webServer: {
+    command: "npm run build && npm start -- -p 3210",
+    port: 3210,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      SARVAM_API_KEY: "",
+      SARVAM_API_DISABLED: "true",
+      SARVAM_WELCOME_ENABLED: "false",
+      SARVAM_VOICE_ENABLED: "false",
+      SARVAM_SPEAK_ENABLED: "false",
+      SARVAM_MAYURA_ENABLED: "false",
+    },
+  },
 });

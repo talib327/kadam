@@ -1,0 +1,211 @@
+/* The shell supplies the same paper, ink and navigation as Today and Learn. */
+:global(.root-shell) > .screen[data-groups-home] {
+  --main: var(--journey-green);
+  --green: var(--main);
+  --ink: var(--journey-ink);
+  --rest: var(--journey-muted);
+  --border: var(--journey-line);
+  --soft: var(--journey-sage);
+  --gutter: clamp(16px, 4vw, 36px);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  max-width: 860px;
+  padding-inline: var(--gutter);
+  padding-top: 10px;
+  gap: 18px;
+  color: var(--ink);
+  background: var(--journey-paper);
+  font-size: 1.11rem;
+  line-height: 1.45;
+  animation: none;
+  container-type: inline-size;
+}
+.screen :is(h1, h2, h3), .screen :global(.invite-heading) h3 {
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+.screen h1, .screen .invitationHeading h2 { font-size: 1.68rem; }
+.screen h2 { font-size: 1.34rem; }
+.screen h3, .screen :global(.invite-heading) h3 { font-size: 1.26rem; }
+.screen :is(button, select, input) { min-height: 56px; max-width: 100%; font-size: 1rem; }
+.screen button { font-weight: 550; }
+.screen svg { flex-shrink: 0; }
+.locality {
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 13px var(--gutter) 16px;
+  background: var(--soft);
+}
+.locationRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+}
+.locationRow label, .locality p, .hint, .invitationHeading p {
+  font-size: 1rem;
+  color: var(--rest);
+}
+.locationRow label { display: block; }
+.screen .locationRow input {
+  width: 100%;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 1.18rem;
+  font-weight: 550;
+  font-family: inherit;
+}
+.screen .locationRow input:focus { background: var(--journey-paper); outline: 2px solid var(--main); }
+.locality p, .hint { margin-top: 4px; }
+.options, .between, .requestRow, .meta, .created p, .textAction, .notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.options, .between, .requestRow, .meta { flex-wrap: wrap; }
+.options { margin-block: 10px; }
+.options button, .request, .screen :global(.invite-actions) button {
+  padding: 8px 14px;
+  color: var(--main);
+  background: transparent;
+  border: 2px solid var(--main);
+  border-radius: 9px;
+}
+.options button[aria-pressed="true"], .screen .createInvitation,
+.screen :global(.invite-actions) button:global(.primary) {
+  background: var(--main);
+  color: white;
+}
+.between { justify-content: space-between; gap: 4px 10px; }
+.textAction, .cancel {
+  padding: 0;
+  color: var(--main);
+  border-radius: 4px;
+  gap: 4px;
+}
+.cancel, .textAction:hover { text-decoration: underline; text-underline-offset: 4px; }
+.groupList article {
+  display: grid;
+  gap: 8px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+.meta, .created p { font-size: 1rem; }
+.between .meta, .created p { color: var(--rest); }
+.requestRow { gap: 8px 16px; margin-top: 2px; }
+.invitationHeading { display: grid; gap: 5px; margin-top: 12px; scroll-margin-top: 16px; }
+@media (min-width: 960px) {
+  .invitationHeading { scroll-margin-top: 100px; }
+}
+.notice {
+  background: var(--soft);
+  border-radius: 6px;
+  font-size: 1rem;
+  padding: 13px 14px;
+  align-items: flex-start;
+  gap: 12px;
+}
+.screen .createInvitation {
+  justify-self: stretch;
+  border-radius: 9px;
+  min-height: 60px;
+  font-size: 1.33rem;
+}
+.tabs {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.tabs button {
+  padding: 6px 2px;
+  color: var(--ink);
+  font-weight: 450;
+  border-radius: 0;
+  border-bottom: 4px solid transparent;
+}
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--main);
+  font-weight: 650;
+  color: var(--main);
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+.filters select {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--main);
+  border-radius: 9px;
+  font-family: inherit;
+  padding: 8px;
+}
+.screen :global(.invite-list) { display: flex; gap: 0; }
+.screen :global(.invite-card) {
+  padding: 20px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  gap: 10px;
+}
+.screen :global(.invite-icon) { display: none; }
+.screen :global(.invite-heading) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.screen :global(.invite-badges) { gap: 12px; }
+.screen :global(.invite-badges) :is(:global(.invite-status), :global(.demo-badge)) {
+  color: var(--rest);
+  font-size: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+}
+.screen :global(.invite-badges) :global(.invite-status):is(:global(.status-available), :global(.status-joined)) {
+  color: var(--main);
+  font-weight: 600;
+}
+.screen :global(.invite-meta) { font-size: 1.06rem; color: var(--ink); gap: 6px; }
+.screen :global(.invite-meta) dd { gap: 9px; }
+.screen :global(.invite-meta) svg { color: var(--ink); }
+.screen :global(.invite-meta) div:last-child,
+.screen :global(.invite-note), .screen :global(.note) {
+  color: var(--rest);
+  font-size: 1rem;
+  background: transparent;
+  padding: 0;
+}
+.screen :global(.invite-actions) { margin-top: 5px; }
+.screen :global(.invite-actions) button { flex: 1 1 auto; min-width: 0; justify-content: center; }
+.screen :global(.invite-actions) button[aria-label] { border: 0; padding-inline: 4px; }
+.screen :global(.empty-state) { background: transparent; border: 0; padding: 16px 0; }
+.screen :global(.my-invites-section) { display: grid; gap: 14px; min-width: 0; }
+@container (width < 19rem) {
+  .filters, .tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .tabs button { text-align: start; padding-inline: 10px; }
+  .tabs button[aria-selected="true"] { background: var(--soft); }
+  .locationRow { grid-template-columns: auto minmax(0, 1fr); }
+  .locationRow button { grid-column: 2; justify-self: start; }
+}
+@container (width < 13rem) {
+  .locationRow { display: block; }
+  .locationRow > svg { display: none; }
+  .notice, .created p, .textAction { flex-wrap: wrap; }
+  .screen :global(.invite-actions) button { flex-basis: 100%; flex-wrap: wrap; }
+}

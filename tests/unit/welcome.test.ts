@@ -3,12 +3,17 @@ import { greetingId } from "../../lib/welcome";
 import { welcomeAudio } from "../../lib/welcomeAudio";
 
 const request = (id: string, body?: string) =>
-  new Request("http://localhost/api/welcome?id=" + id, { method: "POST", body });
+  new Request("http://localhost/api/welcome?id=" + id, {
+    method: "POST",
+    body,
+    headers: { "sec-fetch-site": "same-origin" },
+  });
 
 const upstream = vi.fn();
 beforeEach(() => {
   vi.resetModules();
   vi.stubEnv("SARVAM_API_KEY", "fake");
+  vi.stubEnv("SARVAM_WELCOME_ENABLED", "true");
   vi.stubGlobal("fetch", upstream.mockReset());
 });
 
@@ -30,9 +35,25 @@ it("rejects arbitrary inputs and fails closed without credentials", async () => 
   }
   expect((await POST(request("hi-morning", "hello"))).status).toBe(400);
   vi.stubEnv("SARVAM_API_KEY", "");
-  expect((await POST(request("hi-morning"))).status).toBe(503);
-  const empty = new Request("http://localhost/api/welcome?id=en-morning", { method: "POST", body: new Blob([]) });
+  const missingKeyRes = await POST(request("hi-morning"));
+  expect(missingKeyRes.status).toBe(503);
+  expect(missingKeyRes.headers.get("X-Kadam-Reason")).toBe("missing_key");
+  const empty = new Request("http://localhost/api/welcome?id=en-morning", {
+    method: "POST",
+    body: new Blob([]),
+    headers: { "sec-fetch-site": "same-origin" },
+  });
   expect((await POST(empty)).status).toBe(503);
+  vi.stubEnv("SARVAM_API_KEY", "fake");
+  vi.stubEnv("SARVAM_WELCOME_ENABLED", "false");
+  const disabledRes = await POST(request("hi-morning"));
+  expect(disabledRes.status).toBe(503);
+  expect(disabledRes.headers.get("X-Kadam-Reason")).toBe("feature_disabled");
+  vi.stubEnv("SARVAM_WELCOME_ENABLED", "true");
+  vi.stubEnv("SARVAM_API_DISABLED", "true");
+  const killRes = await POST(request("hi-morning"));
+  expect(killRes.status).toBe(503);
+  expect(killRes.headers.get("X-Kadam-Reason")).toBe("kill_switch");
   expect(upstream).not.toHaveBeenCalled();
 });
 

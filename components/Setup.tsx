@@ -7,7 +7,7 @@ import type { Activity, Lang } from "@/lib/types";
 import { languageNames, messages } from "@/messages";
 import { ActivityPicker } from "./ActivityPicker";
 import { Heading } from "./Heading";
-import { Icon } from "./Icon";
+
 
 export function Setup({ today }: { today: string }) {
   const [lang, setLang] = useState<Lang | null>(null);
@@ -20,7 +20,7 @@ export function Setup({ today }: { today: string }) {
   if (!lang) {
     return (
       <main className="welcome">
-        <Icon name="footprint" size={96} />
+        <img src="/walking.webp" alt="" width="880" height="587"/>
         <h1>Kadam</h1>
         {(["hi", "kn", "en"] as const).map((l) => (
           <button
