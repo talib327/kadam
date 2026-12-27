@@ -8,11 +8,10 @@ import type { ExerciseCategory, ExerciseItem } from "@/lib/exercise/types";
 import type { Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
 import { learnMessages } from "@/messages/learn";
-import { formatNumber } from "@/lib/i18n/formatting";
 import { rooted } from "@/messages/rooted";
 import { Heading } from "@/components/Heading";
 import { Icon } from "../design/art";
-import { BackToToday, copy, field, panel, secondary } from "../design/ui";
+import { BackToToday, designText, field, panel, secondary } from "../design/ui";
 import { GuideFrame } from "./GuideFrame";
 import { GuideFigure } from "./GuideFigure";
 
@@ -32,7 +31,7 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
   const [activeGuide, setActiveGuide] = useState<GuideMove | null>(null);
   const ex = t.exercise;
   const lt = learnMessages[lang];
-  const tr = copy(lang);
+  const d = designText(lang);
   const [query,setQuery] = useState("");
   const [level,setLevel] = useState("");
   const matches = (title:string) => title.toLocaleLowerCase(lang).includes(query.trim().toLocaleLowerCase(lang));
@@ -56,23 +55,23 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
         <Heading className="font-display text-4xl font-semibold tracking-[-.035em] sm:text-5xl">{t.navExercise}</Heading>
         <BackToToday home={home} lang={lang}/>
       </div>
-      <section className="relative isolate overflow-hidden rounded-[25px] bg-[#214a36] p-6 text-white sm:p-8"><div aria-hidden="true" className="absolute -top-32 -right-14 -z-10 size-80 rounded-full border border-[#dce9ae]/30 shadow-[0_0_0_27px_#e1edbd18,0_0_0_60px_#e1edbd12]"/><p className="mb-2 flex items-center gap-2 text-sm font-bold text-[#e4edb7]"><Icon name="book" size={18}/>{tr('Guided at home', 'घर पर मार्गदर्शन', 'ಮನೆಯಲ್ಲೇ ಮಾರ್ಗದರ್ಶನ','বাড়িতে নির্দেশনা')}</p><h2 tabIndex={-1} className="font-display text-4xl font-semibold outline-none sm:text-5xl">{tr("Exercise library","व्यायाम लाइब्रेरी","ವ್ಯಾಯಾಮ ಗ್ರಂಥಾಲಯ","ব্যায়ামের সংগ্রহ")}</h2><p className="mt-3 max-w-xl text-[#f0f4e9]">{tr('Explore short sessions, with a preview of each step and optional audio.', 'छोटे सत्र देखें, हर चरण की झलक और वैकल्पिक आवाज़ के साथ।', 'ಪ್ರತಿ ಹಂತದ ಮುನ್ನೋಟ ಮತ್ತು ಐಚ್ಛಿಕ ಧ್ವನಿಯೊಂದಿಗೆ ಕಿರು ಅವಧಿಗಳನ್ನು ನೋಡಿ.','প্রতিটি ধাপের প্রিভিউ আর অডিও সহ ছোট সেশন দেখুন।')}</p></section>
+      <section className="relative isolate overflow-hidden rounded-[25px] bg-[#214a36] p-6 text-white sm:p-8"><div aria-hidden="true" className="absolute -top-32 -right-14 -z-10 size-80 rounded-full border border-[#dce9ae]/30 shadow-[0_0_0_27px_#e1edbd18,0_0_0_60px_#e1edbd12]"/><p className="mb-2 flex items-center gap-2 text-sm font-bold text-[#e4edb7]"><Icon name="book" size={18}/>{d.guidedAtHome}</p><h2 tabIndex={-1} className="font-display text-4xl font-semibold outline-none sm:text-5xl">{d.exerciseLibrary}</h2><p className="mt-3 max-w-xl text-[#f0f4e9]">{d.exerciseLibraryHint}</p></section>
       <div className={panel+" grid gap-3 p-4 md:grid-cols-[1.5fr_1fr_1fr]"}>
         <label className="grid gap-1 text-sm font-bold">
-          {tr("Search exercises","व्यायाम खोजें","ವ್ಯಾಯಾಮ ಹುಡುಕಿ","ব্যায়াম খুঁজুন")}
+          {d.searchExercises}
           <input className={field} type="search" value={query} onChange={e => setQuery(e.target.value)}/>
         </label>
         <label className="grid gap-1 text-sm font-bold">
-          {tr("Category","श्रेणी","ವರ್ಗ","বিভাগ")}
+          {d.category}
           <select className={field} value={category} onChange={e => setCategory(e.target.value as ExerciseCategory | "all")}>
-            <option value="all">{tr("All categories","सभी श्रेणियाँ","ಎಲ್ಲಾ ವರ್ಗಗಳು","সব বিভাগ")}</option>
+            <option value="all">{d.allCategories}</option>
             {EXERCISE_CATEGORIES.map(cat => <option key={cat} value={cat}>{ex.categories[cat]}</option>)}
           </select>
         </label>
         <label className="grid gap-1 text-sm font-bold">
-          {tr("Difficulty","कठिनाई","ಕಠಿಣತೆ","কঠিনতার মাত্রা")}
+          {d.difficulty}
           <select className={field} value={level} onChange={e => setLevel(e.target.value)}>
-            <option value="">{tr("All levels","सभी स्तर","ಎಲ್ಲಾ ಹಂತಗಳು","সব স্তর")}</option>
+            <option value="">{d.allLevels}</option>
             <option value="easy">{ex.difficulty.easy}</option>
             <option value="gentle">{ex.difficulty.gentle}</option>
           </select>
@@ -82,7 +81,7 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
       <section data-guided-moves aria-labelledby="provisional-guides-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-muted">
           <h2 id="provisional-guides-heading">{lt.sectionTitle}</h2>
-          <span role="status">{formatNumber(previews.length, lang)} {tr(previews.length === 1 ? "exercise" : "exercises","व्यायाम","ವ್ಯಾಯಾಮಗಳು","ব্যায়াম")}</span>
+          <span role="status">{d.exerciseCount(previews.length)}</span>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {previews.map(guide => {
@@ -134,10 +133,10 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
       {visible.length === 0 ? (
         <div className={panel+" p-5"}>
           <p className="mb-3 text-muted" role="status">
-            {previews.length ? ex.emptyCategory : tr("No exercises match these filters.", "इन विकल्पों से कोई व्यायाम नहीं मिला।", "ಆಯ್ಕೆಗಳಿಗೆ ಹೊಂದುವ ವ್ಯಾಯಾಮಗಳಿಲ್ಲ.", "এই বাছাইয়ে কোনো ব্যায়াম পাওয়া যায়নি।")}
+            {previews.length ? ex.emptyCategory : d.noMatches}
           </p>
           <button className={secondary} onClick={clearFilters}>
-            {tr("Clear filters","विकल्प साफ़ करें","ಆಯ್ಕೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ","সব ফিল্টার সরান")}
+            {d.clearFilters}
           </button>
         </div>
       ) : (

@@ -27,39 +27,99 @@ export type ValidationResult = {
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const KANNADA_RE = /[\u0C80-\u0CFF]/;
 const BENGALI_RE = /[\u0980-\u09FF]/;
+const TAMIL_RE = /[\u0B80-\u0BFF]/;
+const TELUGU_RE = /[\u0C00-\u0C7F]/;
+const GUJARATI_RE = /[\u0A80-\u0AFF]/;
+const MALAYALAM_RE = /[\u0D00-\u0D7F]/;
+const GURMUKHI_RE = /[\u0A00-\u0A7F]/;
+const ODIA_RE = /[\u0B00-\u0B7F]/;
 const LATIN_RE = /[A-Za-z]/;
 
 function countLeftRight(text: string, lang: Lang): { left: number; right: number } {
-  if (lang === "en") {
-    return {
-      left: (text.match(/\bleft\b/gi) ?? []).length,
-      right: (text.match(/\bright\b/gi) ?? []).length,
-    };
+  switch (lang) {
+    case "en":
+      return {
+        left: (text.match(/\bleft\b/gi) ?? []).length,
+        right: (text.match(/\bright\b/gi) ?? []).length,
+      };
+    case "hi":
+      return {
+        left: (text.match(/बाएँ|बाएं|बायाँ|बाया|बाईं|बाए/g) ?? []).length,
+        right: (text.match(/दाएँ|दाएं|दायाँ|दाया|दाईं|दाहिने|दाहिना/g) ?? []).length,
+      };
+    case "kn":
+      return {
+        left: (text.match(/ಎಡ/g) ?? []).length,
+        right: (text.match(/ಬಲ/g) ?? []).length,
+      };
+    case "bn":
+      return {
+        left: (text.match(/বাম|বাঁ/g) ?? []).length,
+        right: (text.match(/ডান/g) ?? []).length,
+      };
+    // Draft left/right direction terms — verify with native speakers and yoga teacher.
+    case "ta":
+      return {
+        left: (text.match(/இடது|இட/g) ?? []).length,
+        right: (text.match(/வலது|வல/g) ?? []).length,
+      };
+    case "te":
+      return {
+        left: (text.match(/ఎడమ/g) ?? []).length,
+        right: (text.match(/కుడి/g) ?? []).length,
+      };
+    case "mr":
+      return {
+        left: (text.match(/डावा|डावी|डाव्या|डावे/g) ?? []).length,
+        right: (text.match(/उजवा|उजवी|उजव्या|उजवे/g) ?? []).length,
+      };
+    case "gu":
+      return {
+        left: (text.match(/ડાબો|ડાબી|ડાબા|ડાબે/g) ?? []).length,
+        right: (text.match(/જમણો|જમણી|જમણા|જમણે/g) ?? []).length,
+      };
+    case "ml":
+      return {
+        left: (text.match(/ഇടതു|ഇടത്/g) ?? []).length,
+        right: (text.match(/വലതു|വലത്/g) ?? []).length,
+      };
+    case "pa":
+      return {
+        left: (text.match(/ਖੱਬਾ|ਖੱਬੀ|ਖੱਬੇ/g) ?? []).length,
+        right: (text.match(/ਸੱਜਾ|ਸੱਜੀ|ਸੱਜੇ/g) ?? []).length,
+      };
+    case "or":
+      return {
+        left: (text.match(/ବାମ|ବାଆଁ/g) ?? []).length,
+        right: (text.match(/ଡାହାଣ|ଦକ୍ଷିଣ/g) ?? []).length,
+      };
   }
-  if (lang === "hi") {
-    return {
-      left: (text.match(/बाएँ|बाएं|बायाँ|बाया|बाईं|बाए/g) ?? []).length,
-      right: (text.match(/दाएँ|दाएं|दायाँ|दाया|दाईं|दाहिने|दाहिना/g) ?? []).length,
-    };
-  }
-  if (lang === "kn") {
-    return {
-      left: (text.match(/ಎಡ/g) ?? []).length,
-      right: (text.match(/ಬಲ/g) ?? []).length,
-    };
-  }
-  // Draft Bengali left/right direction terms — verify with native speaker and yoga teacher.
-  return {
-    left: (text.match(/বাম|বাঁ/g) ?? []).length,
-    right: (text.match(/ডান/g) ?? []).length,
-  };
 }
 
 function hasExpectedScript(text: string, lang: Lang): boolean {
-  if (lang === "hi") return DEVANAGARI_RE.test(text);
-  if (lang === "kn") return KANNADA_RE.test(text);
-  if (lang === "bn") return BENGALI_RE.test(text);
-  return LATIN_RE.test(text);
+  switch (lang) {
+    case "hi":
+    case "mr":
+      return DEVANAGARI_RE.test(text);
+    case "kn":
+      return KANNADA_RE.test(text);
+    case "bn":
+      return BENGALI_RE.test(text);
+    case "ta":
+      return TAMIL_RE.test(text);
+    case "te":
+      return TELUGU_RE.test(text);
+    case "gu":
+      return GUJARATI_RE.test(text);
+    case "ml":
+      return MALAYALAM_RE.test(text);
+    case "pa":
+      return GURMUKHI_RE.test(text);
+    case "or":
+      return ODIA_RE.test(text);
+    case "en":
+      return LATIN_RE.test(text);
+  }
 }
 
 /**

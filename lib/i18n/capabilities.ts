@@ -3,13 +3,20 @@ import type { Lang } from "./languages";
 /**
  * Per-feature language capability registry.
  * Provider-specific codes live here, strictly separate from browser locales in languages.ts.
- * Enabling a language in the UI does NOT automatically enable every AI or narration feature.
+ *
+ * IMPORTANT ODIA MAPPING (verified in local sarvamai 1.1.27-alpha.1 declarations):
+ * - Internal app code: "or"
+ * - Standard browser / Intl / Web Speech API locale: "or-IN"
+ * - Sarvam REST Saaras v4 STT (`SpeechToTextLanguage`): "od-IN"
+ * - Sarvam Bulbul v3 TTS (`TextToSpeechLanguage`): "od-IN"
+ * - Sarvam Mayura v1 Translate (`TranslateSourceLanguage`/`Target`): "od-IN" (unused in Phase 5B/5C)
+ * (Realtime STT / Dictate / Dubbing use "or-IN", which Kadam does not call.)
  */
 export type LanguageCapabilities = {
   readonly ui: boolean;
   /** Standard BCP-47 locale for on-device Web Speech API read-aloud. */
   readonly browserReadAloudLocale: string | null;
-  /** Sarvam Saaras v4 speech-to-text code, or null if unsupported/disabled. */
+  /** Sarvam Saaras v4 REST speech-to-text code, or null if unsupported/disabled. */
   readonly sarvamSttLocale: string | null;
   /** Sarvam Bulbul v3 text-to-speech code, or null if unsupported/disabled. */
   readonly sarvamTtsLocale: string | null;
@@ -65,14 +72,90 @@ export const LANGUAGE_CAPABILITIES: Record<Lang, LanguageCapabilities> = {
     voiceIntent: true,
     speakConfirmation: true,
     announcementSource: true,
-    // Bengali narration audio assets are NOT created in Phase 5A; keep independent of UI.
+    exerciseNarration: false,
+  },
+  ta: {
+    ui: true,
+    browserReadAloudLocale: "ta-IN",
+    sarvamSttLocale: "ta-IN",
+    sarvamTtsLocale: "ta-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  te: {
+    ui: true,
+    browserReadAloudLocale: "te-IN",
+    sarvamSttLocale: "te-IN",
+    sarvamTtsLocale: "te-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  mr: {
+    ui: true,
+    browserReadAloudLocale: "mr-IN",
+    sarvamSttLocale: "mr-IN",
+    sarvamTtsLocale: "mr-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  gu: {
+    ui: true,
+    browserReadAloudLocale: "gu-IN",
+    sarvamSttLocale: "gu-IN",
+    sarvamTtsLocale: "gu-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  ml: {
+    ui: true,
+    browserReadAloudLocale: "ml-IN",
+    sarvamSttLocale: "ml-IN",
+    sarvamTtsLocale: "ml-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  pa: {
+    ui: true,
+    browserReadAloudLocale: "pa-IN",
+    sarvamSttLocale: "pa-IN",
+    sarvamTtsLocale: "pa-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
+    exerciseNarration: false,
+  },
+  or: {
+    ui: true,
+    browserReadAloudLocale: "or-IN",
+    sarvamSttLocale: "od-IN",
+    sarvamTtsLocale: "od-IN",
+    welcome: true,
+    voiceIntent: true,
+    speakConfirmation: true,
+    announcementSource: true,
     exerciseNarration: false,
   },
 } as const;
 
 /**
  * Approved Mayura v1 announcement translation directions.
- * Intentionally restricted to Hindi <-> Kannada during Phase 5A.
+ * Intentionally restricted to Hindi <-> Kannada during Phase 5B/5C.
  */
 export const MAYURA_TRANSLATION_PAIRS = [
   { source: "hi", target: "kn", sourceCode: "hi-IN", targetCode: "kn-IN" },

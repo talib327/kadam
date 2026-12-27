@@ -6,7 +6,7 @@ import type { AppTab } from "./BottomNav";
 import { Sheet } from "./Movement";
 import { Icon } from "./Icon";
 import { Icon as DesignIcon } from "./design/art";
-import { copy } from "./design/ui";
+import { designText } from "./design/ui";
 import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
 import { LANGUAGE_CAPABILITIES } from "@/lib/i18n/capabilities";
 import { formatNumber } from "@/lib/i18n/formatting";
@@ -569,7 +569,7 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
     <>
       <button type="button" aria-label={r.speak} className="design voice-trigger fixed right-4 bottom-19 z-20 inline-flex min-h-13 items-center gap-2 rounded-full bg-green px-4 text-sm font-bold text-white shadow-[0_5px_18px_#1d3e3140] hover:bg-[#173b2a] sm:right-6 lg:bottom-6" onClick={record}>
         <DesignIcon name="mic" size={19}/>
-        <span>{copy(lang)("Voice help","आवाज़ से मदद","ಧ್ವನಿ ಸಹಾಯ","কণ্ঠে সহায়তা")}</span>
+        <span>{designText(lang).voiceHelp}</span>
       </button>
       {phase !== "idle" && (
         <Sheet closeLabel={t.back} title={dialogTitle} close={close}>

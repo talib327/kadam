@@ -348,17 +348,17 @@ body:has(.home-screen, [data-guided-moves], [data-groups-home]) {
   .today-list .start-time span { flex-wrap: wrap; }
 }
 @container (width < 28rem) {
-  :is([lang="hi"], [lang="kn"], [lang="bn"]) .today-list .activity-row {
+  html:not([lang="en"]) .today-list .activity-row {
     grid-template-columns: minmax(0,1fr) minmax(0, 43%);
   }
-  :is([lang="hi"], [lang="kn"], [lang="bn"]) .home-screen .today-list .activity-row .activity {
+  html:not([lang="en"]) .home-screen .today-list .activity-row .activity {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
     gap: 6px;
   }
-  :is([lang="hi"], [lang="kn"], [lang="bn"]) .today-list .start-time span { flex-wrap: wrap; }
+  html:not([lang="en"]) .today-list .start-time span { flex-wrap: wrap; }
 }
 @container (width < 15rem) {
   .week-overview { grid-template-columns: minmax(0,1fr); row-gap: 8px; }

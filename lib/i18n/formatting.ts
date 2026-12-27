@@ -1,37 +1,40 @@
 import { getBrowserLocale, type Lang } from "./languages";
 
-const BENGALI_DIGITS = "০১২৩৪৫৬৭৮৯";
-const DEVANAGARI_DIGITS = "०१२३४५६७८९";
-const KANNADA_DIGITS = "೦೧೨೩೪೫೬೭೮೯";
+const INDIC_DIGIT_SETS = [
+  "০১২৩৪৫৬৭৮৯", // Bengali
+  "०१२३४५६७८९", // Devanagari (Hindi, Marathi)
+  "૦૧૨૩૪૫૬૭૮૯", // Gujarati
+  "೦೧೨೩೪೫೬೭೮೯", // Kannada
+  "൦൧൨൩൪൫൬൭൮൯", // Malayalam
+  "੦੧੨੩੪੫੬੭੮੯", // Gurmukhi (Punjabi)
+  "୦୧୨୩୪୫୬୭୮୯", // Odia
+  "௦௧௨௩௪௫௬௭௮௯", // Tamil
+  "౦౧౨౩౪౫౬౭౮౯", // Telugu
+] as const;
 
 /**
- * Normalizes Bengali, Devanagari, and Kannada digits to ASCII 0–9 for validation/parsing.
+ * Normalizes Bengali, Devanagari, Gujarati, Kannada, Malayalam, Gurmukhi, Odia, Tamil,
+ * and Telugu digits to ASCII 0–9 for safe validation/parsing.
  * Does NOT mutate stored values and leaves non-digit characters untouched.
  */
 export function normalizeIndicDigits(input: string): string {
   let out = "";
   for (const ch of input) {
-    const bn = BENGALI_DIGITS.indexOf(ch);
-    if (bn >= 0) {
-      out += String(bn);
-      continue;
+    let replaced = false;
+    for (const set of INDIC_DIGIT_SETS) {
+      const idx = set.indexOf(ch);
+      if (idx >= 0) {
+        out += String(idx);
+        replaced = true;
+        break;
+      }
     }
-    const hi = DEVANAGARI_DIGITS.indexOf(ch);
-    if (hi >= 0) {
-      out += String(hi);
-      continue;
-    }
-    const kn = KANNADA_DIGITS.indexOf(ch);
-    if (kn >= 0) {
-      out += String(kn);
-      continue;
-    }
-    out += ch;
+    if (!replaced) out += ch;
   }
   return out;
 }
 
-/** Formats a numeric value using the language's native Intl numbering system (e.g. Bengali digits for bn). */
+/** Formats a numeric value using the language's native Intl numbering system. */
 export function formatNumber(value: number, lang: Lang): string {
   return new Intl.NumberFormat(getBrowserLocale(lang), { useGrouping: false }).format(value);
 }
@@ -79,9 +82,7 @@ export function formatDurationMMSS(ms: number, lang: Lang): string {
   const safeMs = Math.max(0, ms);
   const mins = Math.floor(safeMs / 60000);
   const secs = Math.floor(safeMs / 1000) % 60;
-  const raw = `${mins}:${String(secs).padStart(2, "0")}`;
-  if (lang === "bn") {
-    return raw.replace(/\d/g, (d) => BENGALI_DIGITS[Number(d)]);
-  }
-  return raw;
+  const digit = (n: number) => formatNumber(n, lang);
+  const paddedSecs = secs < 10 ? `${digit(0)}${digit(secs)}` : digit(secs);
+  return `${digit(mins)}:${paddedSecs}`;
 }

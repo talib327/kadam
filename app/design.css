@@ -13,8 +13,8 @@
   --color-green: #24513b;
   --color-line: #e4e8df;
   --color-paper: #f7f8f3;
-  --font-sans: var(--font-en), var(--font-hi), var(--font-kn), var(--font-bn), sans-serif;
-  --font-display: var(--font-title), var(--font-hi), var(--font-kn), var(--font-bn), Georgia, serif;
+  --font-sans: var(--font-en), var(--font-hi), var(--font-kn), var(--font-bn), var(--font-ta), var(--font-te), var(--font-gu), var(--font-ml), var(--font-pa), var(--font-or), sans-serif;
+  --font-display: var(--font-title), var(--font-hi), var(--font-kn), var(--font-bn), var(--font-ta), var(--font-te), var(--font-gu), var(--font-ml), var(--font-pa), var(--font-or), Georgia, serif;
 }
 
 /* Leave existing controls and their interaction states intact inside legacy islands. */
@@ -25,6 +25,13 @@
 }
 html:root {
   --font-bn: var(--font-bengali), "Nirmala UI", "Kohinoor Bangla", sans-serif;
+  /* Zero-download system fallback stacks for Phase 5B/5C scripts (no external font downloads). */
+  --font-ta: "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", "Latha", "Lohit Tamil", sans-serif;
+  --font-te: "Noto Sans Telugu", "Nirmala UI", "Kohinoor Telugu", "Telugu Sangam MN", "Gautami", "Lohit Telugu", sans-serif;
+  --font-gu: "Noto Sans Gujarati", "Nirmala UI", "Kohinoor Gujarati", "Gujarati Sangam MN", "Shruti", "Lohit Gujarati", sans-serif;
+  --font-ml: "Noto Sans Malayalam", "Nirmala UI", "Malayalam Sangam MN", "Kartika", "Lohit Malayalam", sans-serif;
+  --font-pa: "Noto Sans Gurmukhi", "Nirmala UI", "Gurmukhi Sangam MN", "Raavi", "Lohit Gurmukhi", sans-serif;
+  --font-or: "Noto Sans Oriya", "Nirmala UI", "Oriya Sangam MN", "Kalinga", "Lohit Odia", sans-serif;
   --main: #24513b;
   --green: var(--main);
   --bg: #f7f8f3;
@@ -49,7 +56,18 @@ button:disabled { opacity: .65; cursor: default; }
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-html:not([lang="en"]) :is(h1,h2,h3,.font-display) { letter-spacing: normal; line-height: 1.42; }
+html:not([lang="en"]) :is(h1,h2,h3,.font-display) { letter-spacing: normal; line-height: 1.48; }
+html:is([lang="ta"],[lang="te"],[lang="gu"],[lang="ml"],[lang="pa"],[lang="or"],[lang="bn"],[lang="mr"]) {
+  letter-spacing: 0;
+  line-height: 1.62;
+}
+html[lang="ta"] { --font-sans: var(--font-ta), var(--font-en), sans-serif; --font-display: var(--font-ta), var(--font-title), sans-serif; font-family: var(--font-sans); }
+html[lang="te"] { --font-sans: var(--font-te), var(--font-en), sans-serif; --font-display: var(--font-te), var(--font-title), sans-serif; font-family: var(--font-sans); }
+html[lang="mr"] { --font-sans: var(--font-hi), var(--font-en), sans-serif; --font-display: var(--font-hi), var(--font-title), sans-serif; font-family: var(--font-sans); }
+html[lang="gu"] { --font-sans: var(--font-gu), var(--font-en), sans-serif; --font-display: var(--font-gu), var(--font-title), sans-serif; font-family: var(--font-sans); }
+html[lang="ml"] { --font-sans: var(--font-ml), var(--font-en), sans-serif; --font-display: var(--font-ml), var(--font-title), sans-serif; font-family: var(--font-sans); line-height: 1.68; }
+html[lang="pa"] { --font-sans: var(--font-pa), var(--font-en), sans-serif; --font-display: var(--font-pa), var(--font-title), sans-serif; font-family: var(--font-sans); }
+html[lang="or"] { --font-sans: var(--font-or), var(--font-en), sans-serif; --font-display: var(--font-or), var(--font-title), sans-serif; font-family: var(--font-sans); line-height: 1.65; }
 :where(input,select,textarea) { min-width: 0; accent-color: var(--green); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

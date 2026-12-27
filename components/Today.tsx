@@ -10,7 +10,7 @@ import type { Activity, Log, State } from "@/lib/types";
 import { messages, type Messages } from "@/messages";
 import type { Screen } from "./BottomNav";
 import { GroupArt, Icon as Glyph } from "./design/art";
-import { Action, SectionTitle, copy, link, panel, primary, secondary } from "./design/ui";
+import { Action, SectionTitle, designText, link, panel, primary, secondary } from "./design/ui";
 import { Movement, Diary } from "./Movement";
 import { minutesOn, removeLatest } from "@/lib/movement";
 import { rooted } from "@/messages/rooted";
@@ -26,7 +26,7 @@ const DOUBLE_TAP_MS = 800;
 type Props = { state: State; today: string; go: (tab: Screen) => void; history: () => void };
 
 export function Today({ state, today, go, history }: Props) {
-  const tr = copy(state.lang);
+  const d = designText(state.lang);
   const [manual, setManual] = useState(false);
   const [choose, setChoose] = useState(false);
   const r = rooted[state.lang];
@@ -102,39 +102,39 @@ export function Today({ state, today, go, history }: Props) {
             <WelcomeSpeaker lang={state.lang} enabled={state.voiceGreeting === true} />
           </div>
           <p className="mt-3 max-w-[370px] text-base leading-relaxed text-[#f0f4e9]">
-            {tr("Every little step counts. Let’s make today a good day to move.", "हर छोटा कदम मायने रखता है। आइए, आज थोड़ा चलें।", "ಪ್ರತಿ ಪುಟ್ಟ ಹೆಜ್ಜೆಯೂ ಮುಖ್ಯ. ಇಂದು ಸ್ವಲ್ಪ ಚಲಿಸೋಣ.", "প্রতিটি ছোট পদক্ষেপ গুরুত্বপূর্ণ। চলুন আজ একটু নড়াচড়া করি।")}
+            {d.todaySubtitle}
           </p>
           <button onClick={() => setManual(true)} aria-label={r.manual} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#e4edb7] px-4 text-[15px] font-bold text-[#203725] hover:bg-[#f0f6cd]">
-            <Glyph name="plus" size={18}/>{tr("Add activity","गतिविधि जोड़ें","ಚಟುವಟಿಕೆ ಸೇರಿಸಿ","কার্যকলাপ যোগ করুন")}
+            <Glyph name="plus" size={18}/>{d.addActivity}
           </button>
         </div>
       </header>
       <DailyStreak lang={state.lang} logs={state.logs} today={today} t={t} feedback={null} onProgress={() => go("progress")} />
       <section className="mt-6 scroll-mt-4" id="activity-list" tabIndex={-1}>
         <Movement state={state} today={today} history={history}/>
-        <SectionTitle title={tr("My activities","मेरी गतिविधियाँ","ನನ್ನ ಚಟುವಟಿಕೆಗಳು","আমার কার্যকলাপ")}>
+        <SectionTitle title={d.myActivities}>
           <div className="flex flex-wrap items-center gap-3">
             <button className={primary} onClick={() => state.timer ? document.getElementById("activity-list")?.scrollIntoView() : setChoose(true)}>
-              <Glyph name="play" size={17}/>{state.timer ? tr("View timer","टाइमर देखें","ಟೈಮರ್ ನೋಡಿ","টাইমার দেখুন") : tr("Track activity","गतिविधि ट्रैक करें","ಚಟುವಟಿಕೆ ದಾಖಲಿಸಿ","কার্যকলাপ ট্র্যাক করুন")}
+              <Glyph name="play" size={17}/>{state.timer ? d.viewTimer : d.trackActivity}
             </button>
-            <Action onClick={() => go("settings")}>{tr("Edit activities","गतिविधियाँ बदलें","ಚಟುವಟಿಕೆಗಳನ್ನು ಬದಲಿಸಿ","কার্যকলাপ বদলান")}</Action>
+            <Action onClick={() => go("settings")}>{d.editActivities}</Action>
           </div>
         </SectionTitle>
-        {!hasLoggedToday && <p className="mb-3 text-sm text-muted">{tr("No activity recorded today. Start a timer or add something you’ve already done.","आज कोई गतिविधि दर्ज नहीं है। टाइमर शुरू करें या पूरी की गई गतिविधि जोड़ें।","ಇಂದು ಚಟುವಟಿಕೆ ದಾಖಲಾಗಿಲ್ಲ. ಟೈಮರ್ ಆರಂಭಿಸಿ ಅಥವಾ ಮುಗಿಸಿದ ಚಟುವಟಿಕೆಯನ್ನು ಸೇರಿಸಿ.","আজ কোনো কার্যকলাপ লেখা হয়নি। টাইমার চালু করুন বা যা করেছেন তা যোগ করুন।")}</p>}
+        {!hasLoggedToday && <p className="mb-3 text-sm text-muted">{d.noActivityToday}</p>}
         <ActivityButtons state={state} date={today} today={today} t={t} onLogged={handleLogged} onRemoved={handleRemoved} />
         <Diary history={history} state={state} today={today} yesterday={() => { setShowYesterday(true); window.scrollTo(0, 0); }} manual={manual} setManual={setManual} choose={choose} closeChoose={() => setChoose(false)} />
       </section>
       <section className="mt-6">
-        <SectionTitle title={tr("More ways to grow","आगे बढ़ने के और तरीके","ಬೆಳೆಯಲು ಇನ್ನಷ್ಟು ಮಾರ್ಗಗಳು","এগিয়ে যাওয়ার আরও উপায়")}/>
+        <SectionTitle title={d.moreWaysToGrow}/>
         <div className="grid gap-4 md:grid-cols-2">
           <VirtualPlant logs={state.logs} today={today} plantName={state.plantName} t={t}
             lang={state.lang} visit={() => go("plant")} hasLoggedToday={hasLoggedToday} hasPriorActivity={hasPriorActivity} feedback={feedback}/>
           <article className="relative isolate min-h-[182px] overflow-hidden rounded-[23px] border border-black/5 bg-[#f8eee0] p-5 sm:p-6">
             <div className="max-w-[67%]">
-              <p className="mb-1 text-xs font-bold tracking-[.1em] text-muted uppercase">{tr("Community","समुदाय","ಸಮುದಾಯ","সম্প্রদায়")}</p>
+              <p className="mb-1 text-xs font-bold tracking-[.1em] text-muted uppercase">{d.communityLabel}</p>
               <h3 className="font-display text-2xl leading-tight font-semibold">{r.together}</h3>
-              <p className="mt-1 text-sm text-muted">{tr("Find friendly people to move with, at your pace.","अपनी गति से चलने वाले साथी खोजें।","ನಿಮ್ಮ ಗತಿಯಲ್ಲಿ ಚಲಿಸಲು ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ.","নিজের গতিতে চলার সঙ্গী খুঁজুন।")}</p>
-              <button role="link" onClick={() => go("community")} className={link+" after:absolute after:inset-0"}>{tr("Explore groups","समूह देखें","ಗುಂಪುಗಳನ್ನು ನೋಡಿ","দল দেখুন")}<Glyph name="arrow" size={16}/></button>
+              <p className="mt-1 text-sm text-muted">{d.communityTagline}</p>
+              <button role="link" onClick={() => go("community")} className={link+" after:absolute after:inset-0"}>{d.exploreGroups}<Glyph name="arrow" size={16}/></button>
             </div>
             <div className="pointer-events-none absolute inset-y-0 -right-4 -z-10 w-[47%]"><GroupArt/></div>
           </article>

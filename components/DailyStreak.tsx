@@ -1,4 +1,4 @@
-import { copy, Action, SectionTitle, panel } from "./design/ui";
+import { designText, Action, SectionTitle, panel } from "./design/ui";
 import { Icon as Glyph } from "./design/art";
 import { formatDate, formatNumber } from "@/lib/i18n/formatting";
 import { currentWeekDays, dailyStats, type Milestone } from "@/lib/dailyStreak";
@@ -41,13 +41,13 @@ export function DailyStreak({ lang, logs, today, t, feedback, onProgress }: Prop
   const activeMilestone =
     feedback?.kind === "milestone" ? feedback.days : todayDone ? stats.milestone : null;
 
-  const tr = copy(lang);
+  const d = designText(lang);
   const count = week.filter(d => d.state === "done").length;
-  const goal = tr("Weekly goal","साप्ताहिक लक्ष्य","ವಾರದ ಗುರಿ","সাপ্তাহিক লক্ষ্য");
+  const goal = d.weeklyGoal;
   return (
     <section className="streak-card today-week mt-5 sm:mt-6">
-      <SectionTitle title={tr("Today at a glance","आज की एक झलक","ಇಂದಿನ ಒಂದು ನೋಟ","আজ এক নজরে")}>
-        <Action onClick={onProgress}>{tr("View progress","प्रगति देखें","ಪ್ರಗತಿ ನೋಡಿ","অগ্রগতি দেখুন")}</Action>
+      <SectionTitle title={d.todayGlance}>
+        <Action onClick={onProgress}>{d.viewProgress}</Action>
       </SectionTitle>
       <div className="grid gap-4 md:grid-cols-[.85fr_1.15fr]">
         <article className={panel+" p-5 sm:p-6"}>
@@ -63,7 +63,7 @@ export function DailyStreak({ lang, logs, today, t, feedback, onProgress }: Prop
         </article>
         <article className={panel+" p-4 sm:p-5"}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-xl font-semibold">{tr("This week","इस सप्ताह","ಈ ವಾರ","এই সপ্তাহ")}</h3>
+            <h3 className="font-display text-xl font-semibold">{d.thisWeek}</h3>
             <details className="week-detail">
               <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#faecd9] px-2.5 py-1.5 text-xs font-bold text-[#774527]">
                 <Glyph name="flame" size={16}/>

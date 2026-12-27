@@ -66,7 +66,15 @@ describe("POST /api/voice (mocked Sarvam SDK)", () => {
     ["hi", "hi-IN", "मैं आज 30 मिनट टहला और बैडमिंटन खेला"],
     ["kn", "kn-IN", "ನಾನು ಇಂದು 30 ನಿಮಿಷ ನಡೆದೆ ಮತ್ತು ಬ್ಯಾಡ್ಮಿಂಟನ್ ಆಡಿದೆ"],
     ["bn", "bn-IN", "আমি আজ ৩০ মিনিট হেঁটেছি এবং ব্যাডমিন্টন খেলেছি"],
-  ])("handles %s multi-activity logging and passes keyterms + reasoning_effort", async (lang, code, transcript) => {
+    ["ta", "ta-IN", "நான் இன்று 30 நிமிடம் நடந்தேன் மற்றும் பூப்பந்து விளையாடினேன்"],
+    ["te", "te-IN", "నేను ఈరోజు 30 నిమిషాలు నడిచాను మరియు బ్యాడ్మింటన్ ఆడాను"],
+    ["mr", "mr-IN", "मी आज ३० मिनिटे चाललो आणि बॅडमिंटन खेळलो"],
+    ["gu", "gu-IN", "હું આજે ૩૦ મિનિટ ચાલ્યો અને બેડમિન્ટન રમ્યો"],
+    ["ml", "ml-IN", "ഞാൻ ഇന്ന് 30 മിനിറ്റ് നടന്നു, ബാഡ്മിന്റൺ കളിച്ചു"],
+    ["pa", "pa-IN", "ਮੈਂ ਅੱਜ 30 ਮਿੰਟ ਸੈਰ ਕੀਤੀ ਅਤੇ ਬੈਡਮਿੰਟਨ ਖੇਡਿਆ"],
+    // Odia uses od-IN on Sarvam REST Saaras v4 STT while browser/app locale stays or / or-IN.
+    ["or", "od-IN", "ମୁଁ ଆଜି ୩୦ ମିନିଟ ଚାଲିଲି ଏବଂ ବ୍ୟାଡମିଣ୍ଟନ ଖେଳିଲି"],
+  ])("handles %s multi-activity logging (%s) and passes keyterms + reasoning_effort", async (lang, code, transcript) => {
     const { POST } = await import("../../app/api/voice/route");
     transcribe.mockResolvedValue({ transcript });
     mockModelJson({

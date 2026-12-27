@@ -8,7 +8,7 @@ import type { Activity, Lang } from "@/lib/types";
 import { languageNames, messages } from "@/messages";
 import { ActivityPicker } from "./ActivityPicker";
 import { Brand } from "./design/art";
-import { copy, panel, primary, secondary, field } from "./design/ui";
+import { designText, panel, primary, secondary, field } from "./design/ui";
 import { Heading } from "./Heading";
 
 
@@ -20,12 +20,12 @@ export function Setup({ today }: { today: string }) {
   const [adult, setAdult] = useState(false);
   const [error, setError] = useState("");
 
-  const tr = copy(lang ?? "en");
+  const d = designText(lang ?? "en");
   const photo = (
     <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-[25px] bg-[#183628] p-6 text-white md:min-h-[490px] md:p-9">
           <img src="/kadam-park.webp" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center]"/>
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#10281f_0%,#10281fca_33%,#10281f15_100%)]"/>
-          <p className="mb-2 text-sm font-bold text-[#e6efbb]">{tr('Your movement companion', 'आपका गतिविधि साथी', 'ನಿಮ್ಮ ಚಲನೆಯ ಸಂಗಾತಿ','আপনার চলার সঙ্গী')}</p><h2 className="font-display text-4xl leading-tight md:text-5xl">{tr('Little steps add up.', 'छोटे कदम, बड़ा बदलाव।', 'ಪುಟ್ಟ ಹೆಜ್ಜೆಗಳು ದೊಡ್ಡ ಬದಲಾವಣೆ ತರುತ್ತವೆ.','ছোট ছোট পদক্ষেপেই এগিয়ে চলা।')}</h2>
+          <p className="mb-2 text-sm font-bold text-[#e6efbb]">{d.setupTagline}</p><h2 className="font-display text-4xl leading-tight md:text-5xl">{d.setupHeadline}</h2>
         </section>
   );
   const shell = "design mx-auto min-h-screen max-w-[1180px] px-4 py-6 sm:px-8 sm:py-10";
@@ -37,9 +37,9 @@ export function Setup({ today }: { today: string }) {
           {photo}
           <section className={panel+" p-5 sm:p-8"}>
             <h1 className="mb-4 font-display text-3xl leading-tight sm:text-4xl">Choose your language</h1>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {SETUP_LANG_ORDER.map(l => (
-                <button key={l} lang={l} className={secondary} onClick={() => {
+                <button key={l} lang={l} className={secondary+" break-words px-2 text-center leading-snug"} onClick={() => {
                   document.documentElement.lang = l;
                   setLang(l);
                 }}>{languageNames[l]}</button>
@@ -86,7 +86,7 @@ export function Setup({ today }: { today: string }) {
           next();
         }}
       >
-        <p className="text-sm font-bold text-green">{tr(`Step ${step+1} of 3`,`चरण ${step+1} / 3`,`ಹಂತ ${step+1} / 3`,`ধাপ ${step+1} / 3`)}</p>
+        <p className="text-sm font-bold text-green">{d.setupStepOf(step + 1)}</p>
         <div className="grid grid-cols-3 gap-2" aria-hidden="true">
           {[0,1,2].map(i => <span key={i} className={"h-1.5 rounded-full "+(i <= step ? "bg-green" : "bg-[#e5ece0]")}/>)}
         </div>

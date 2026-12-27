@@ -7,6 +7,12 @@ const GROUP_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/;
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const KANNADA_RE = /[\u0C80-\u0CFF]/;
 const BENGALI_RE = /[\u0980-\u09FF]/;
+const TAMIL_RE = /[\u0B80-\u0BFF]/;
+const TELUGU_RE = /[\u0C00-\u0C7F]/;
+const GUJARATI_RE = /[\u0A80-\u0AFF]/;
+const MALAYALAM_RE = /[\u0D00-\u0D7F]/;
+const GURMUKHI_RE = /[\u0A00-\u0A7F]/;
+const ODIA_RE = /[\u0B00-\u0B7F]/;
 const DIGIT_RE = /\d+/g;
 
 export function isSupportedAnnouncementLang(value: unknown): value is Lang {
@@ -82,9 +88,15 @@ export function validateTranslatedOutput(
   if (cleaned.length > Math.max(ANNOUNCEMENT_MAX_CHARS * 2, originalText.length * 3)) {
     return { ok: false };
   }
-  if (targetLanguage === "hi" && !DEVANAGARI_RE.test(cleaned)) return { ok: false };
+  if ((targetLanguage === "hi" || targetLanguage === "mr") && !DEVANAGARI_RE.test(cleaned)) return { ok: false };
   if (targetLanguage === "kn" && !KANNADA_RE.test(cleaned)) return { ok: false };
   if (targetLanguage === "bn" && !BENGALI_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "ta" && !TAMIL_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "te" && !TELUGU_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "gu" && !GUJARATI_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "ml" && !MALAYALAM_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "pa" && !GURMUKHI_RE.test(cleaned)) return { ok: false };
+  if (targetLanguage === "or" && !ODIA_RE.test(cleaned)) return { ok: false };
 
   const sourceNumbers = (originalText.match(DIGIT_RE) ?? []).sort();
   if (sourceNumbers.length > 0) {

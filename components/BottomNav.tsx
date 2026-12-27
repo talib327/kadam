@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Messages } from "@/messages";
 import type { Lang } from "@/lib/types";
 import { Brand, Icon } from "./design/art";
-import { copy } from "./design/ui";
+import { designText } from "./design/ui";
 
 export type AppTab = "today" | "exercise" | "community";
 export type Screen = AppTab | "progress" | "plant" | "settings";
@@ -12,7 +12,7 @@ export type Screen = AppTab | "progress" | "plant" | "settings";
 type Props = { active: Screen; t: Messages; lang: Lang; onChange: (tab: Screen) => void };
 
 export function BottomNav({ active, t, lang, onChange }: Props) {
-  const tr = copy(lang);
+  const d = designText(lang);
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = nav.current;
@@ -30,8 +30,8 @@ export function BottomNav({ active, t, lang, onChange }: Props) {
     ["today", t.navToday, "home"],
     ["community", t.navCommunity, "groups"],
     ["exercise", t.navExercise, "book"],
-    ["progress", tr("My progress","मेरी प्रगति","ನನ್ನ ಪ್ರಗತಿ","আমার অগ্রগতি"), "chart"],
-    ["plant", tr("My plant","मेरा पौधा","ನನ್ನ ಗಿಡ","আমার গাছ"), "plant"],
+    ["progress", d.navProgress, "chart"],
+    ["plant", d.navPlant, "plant"],
     ["settings", t.settings, "settings"],
   ] as const;
   const renderItems = (personal: boolean) => items.slice(personal ? 3 : 0, personal ? 6 : 3).map(([id,label,icon]) => (
@@ -46,14 +46,14 @@ export function BottomNav({ active, t, lang, onChange }: Props) {
       <nav ref={nav} aria-label={t.navLabel} className="root-nav grid grid-cols-3 px-2 pt-1 pb-[max(5px,env(safe-area-inset-bottom))] lg:grid-cols-1 lg:gap-1 lg:p-0">
         {renderItems(false)}
       </nav>
-      <nav className="mt-6 hidden gap-1 border-t border-line pt-5 lg:grid" aria-label={tr("Personal","व्यक्तिगत","ವೈಯಕ್ತಿಕ","ব্যক্তিগত")}>
-        <p className="mb-1 px-3 text-xs font-bold tracking-[.12em] text-muted uppercase">{tr("Your space","आपकी जगह","ನಿಮ್ಮ ಸ್ಥಳ","আপনার জায়গা")}</p>
+      <nav className="mt-6 hidden gap-1 border-t border-line pt-5 lg:grid" aria-label={d.navPersonal}>
+        <p className="mb-1 px-3 text-xs font-bold tracking-[.12em] text-muted uppercase">{d.yourSpace}</p>
         {renderItems(true)}
       </nav>
       <button onClick={() => onChange("settings")} className="mt-auto hidden rounded-2xl bg-[#edf2e5] p-4 text-left hover:bg-[#e5efdf] lg:block">
         <span className="flex justify-between gap-2"><Icon name="plant" size={17}/><Icon name="arrow" size={16}/></span>
-        <span className="mt-2 block font-display text-[18px]">{tr("Little steps add up.","छोटे कदम, बड़ा बदलाव।","ಪುಟ್ಟ ಹೆಜ್ಜೆಗಳು ದೊಡ್ಡ ಬದಲಾವಣೆ ತರುತ್ತವೆ.","ছোট ছোট পদক্ষেপেই এগিয়ে চলা।")}</span>
-        <span className="text-sm text-muted">{tr("Review your setup","अपना सेटअप देखें","ನಿಮ್ಮ ಸೆಟಪ್ ನೋಡಿ","সেটআপ দেখুন")}</span>
+        <span className="mt-2 block font-display text-[18px]">{d.setupHeadline}</span>
+        <span className="text-sm text-muted">{d.reviewSetup}</span>
       </button>
     </aside>
   );

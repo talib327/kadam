@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { designMessages, type DesignMessages } from "@/messages/design";
 import type { Lang } from "@/lib/types";
 import { Icon } from "./art";
 
@@ -16,10 +17,10 @@ export function Action({ children, onClick }: { children: ReactNode; onClick: ()
   return <button role="link" className={link} onClick={onClick}>{children}<Icon name="arrow" size={16}/></button>
 }
 
-export function copy(lang: Lang) {
-  return (en: string, hi: string, kn: string, bn: string) => ({ en, hi, kn, bn })[lang];
+export function designText(lang: Lang): DesignMessages {
+  return designMessages[lang];
 }
 
 export function BackToToday({lang,home}: {lang: Lang; home: () => void}) {
-  return <Action onClick={home}>{copy(lang)("Back to Today","आज पर लौटें","ಇಂದಿಗೆ ಹಿಂತಿರುಗಿ","আজকের পাতায় ফিরুন")}</Action>
+  return <Action onClick={home}>{designMessages[lang].backToToday}</Action>
 }

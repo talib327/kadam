@@ -6,7 +6,7 @@ import { update } from "@/lib/store";
 import type { Lang, State } from "@/lib/types";
 import { languageNames, messages } from "@/messages";
 import { ActivityPicker } from "./ActivityPicker";
-import { copy, panel, primary, field, link } from "./design/ui";
+import { designText, panel, primary, field, link } from "./design/ui";
 import { Heading } from "./Heading";
 
 type Props = { state: State; today: string; onClose: () => void };
@@ -50,12 +50,12 @@ export function Settings({ state, onClose }: Props) {
           submit();
         }}
       >
-        <h2 className="font-display text-2xl">{copy(lang)("Your profile","आपकी प्रोफ़ाइल","ನಿಮ್ಮ ಪ್ರೊಫೈಲ್","আপনার প্রোফাইল")}</h2>
+        <h2 className="font-display text-2xl">{designText(lang).yourProfile}</h2>
 
         <h2 id="language" className="font-bold">{t.language}</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-labelledby="language">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" role="group" aria-labelledby="language">
           {SETUP_LANG_ORDER.map((l) => (
-            <button key={l} type="button" lang={l} className="min-h-11 rounded-xl border border-line px-2 text-sm font-semibold aria-pressed:border-green aria-pressed:bg-[#edf3e3]" aria-pressed={lang === l} onClick={() => setLang(l)}>
+            <button key={l} type="button" lang={l} className="min-h-12 break-words rounded-xl border border-line px-2 py-2 text-sm font-semibold leading-snug aria-pressed:border-green aria-pressed:bg-[#edf3e3]" aria-pressed={lang === l} onClick={() => setLang(l)}>
               {languageNames[l]}
             </button>
           ))}

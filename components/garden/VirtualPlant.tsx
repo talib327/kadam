@@ -7,7 +7,7 @@ import type { Log } from "@/lib/types";
 import type { Messages } from "@/messages";
 import { Icon } from "@/components/Icon";
 import { PlantArt, Icon as Glyph } from "../design/art";
-import { link, copy } from "../design/ui";
+import { link, designText } from "../design/ui";
 import type { Lang } from "@/lib/types";
 import { plantViewBox } from "./PlantGrowth";
 import { WateringAnimation } from "./WateringAnimation";
@@ -97,8 +97,8 @@ export function VirtualPlant({
       <div className="max-w-[67%]">
         <p className="plant-eyebrow mb-1 text-xs font-bold tracking-[.1em] text-muted uppercase">{stageName}</p>
         <h2 className="font-display text-2xl leading-tight font-semibold" id="plant-name-heading">{displayName}</h2>
-        <p className="mt-1 text-sm text-muted">{copy(lang)("A little greener with every day you move.","आपकी हर गतिविधि से थोड़ा और हरा।","ನೀವು ಚಲಿಸುವ ಪ್ರತಿ ದಿನವೂ ಇನ್ನಷ್ಟು ಹಸಿರು.","প্রতিদিন নড়াচড়ায় আরও একটু সবুজ।")}</p>
-        <button className={link+" after:absolute after:inset-0"} onClick={visit}>{copy(lang)("Visit my plant","मेरा पौधा देखें","ನನ್ನ ಗಿಡ ನೋಡಿ","আমার গাছ দেখুন")}<Glyph name="arrow" size={16}/></button>
+        <p className="mt-1 text-sm text-muted">{designText(lang).plantTagline}</p>
+        <button className={link+" after:absolute after:inset-0"} onClick={visit}>{designText(lang).visitPlant}<Glyph name="arrow" size={16}/></button>
       </div>
       <div className="garden-frame pointer-events-none absolute inset-y-0 -right-4 -z-10 w-[47%]">
         <div className={"garden-scene h-full "+(isWatering ? "is-watering " : "")+(isCelebrating ? "is-celebrating" : "")}><PlantArt stage={progress.stage.order}/></div>

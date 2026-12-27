@@ -16,6 +16,28 @@ const greetings: Record<GreetingId, string> = {
   "bn-morning": "সুপ্রভাত। আজ একটু হাঁটবেন?",
   "bn-afternoon": "শুভ অপরাহ্ন। আজ একটু সময় নিয়ে হাঁটুন।",
   "bn-evening": "শুভ সন্ধ্যা। আজ কেমন কাটল?",
+  // Draft Phase 5B/5C greetings — require native-speaker review before live synthesis.
+  "ta-morning": "காலை வணக்கம்! கடம் செயலிக்கு வரவேற்கிறோம். இன்று கொஞ்சம் நடக்கலாமா?",
+  "ta-afternoon": "மதிய வணக்கம்! இன்று கொஞ்ச நேரம் மெதுவாக நடக்கலாம்.",
+  "ta-evening": "மாலை வணக்கம்! இன்றைய நாள் எப்படி இருந்தது?",
+  "te-morning": "శుభోదయం! కదమ్‌కు స్వాగతం. ఈరోజు కొంచెం నడుద్దామా?",
+  "te-afternoon": "శుభ మధ్యాహ్నం! ఈరోజు కాసేపు నడుద్దాం.",
+  "te-evening": "శుభ సాయంత్రం! ఈరోజు ఎలా గడిచింది?",
+  "mr-morning": "सुप्रभात! कदममध्ये आपले स्वागत आहे. आज थोडे चालूया का?",
+  "mr-afternoon": "नमस्कार! आज थोडा वेळ आरामशीर चालूया.",
+  "mr-evening": "शुभ संध्याकाळ! आजचा दिवस कसा गेला?",
+  "gu-morning": "સુપ્રભાત! કદમમાં આપનું સ્વાગત છે. આજે થોડું ચાલીએ?",
+  "gu-afternoon": "નમસ્કાર! આજે થોડો સમય આરામથી ચાલીએ.",
+  "gu-evening": "શુભ સાંજ! આજનો દિવસ કેવો રહ્યો?",
+  "ml-morning": "സുപ്രഭാതം! കദത്തിലേക്ക് സ്വാഗതം. ഇന്ന് കുറച്ച് നടക്കാമോ?",
+  "ml-afternoon": "നമസ്കാരം! ഇന്ന് കുറച്ചു നേരം പതുക്കെ നടക്കാം.",
+  "ml-evening": "ശുഭ സന്ധ്യ! ഇന്നത്തെ ദിവസം എങ്ങനെയായിരുന്നു?",
+  "pa-morning": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਕਦਮ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ। ਅੱਜ ਥੋੜ੍ਹਾ ਤੁਰੀਏ?",
+  "pa-afternoon": "ਨਮਸਕਾਰ! ਅੱਜ ਥੋੜ੍ਹਾ ਸਮਾਂ ਆਰਾਮ ਨਾਲ ਤੁਰੀਏ।",
+  "pa-evening": "ਸ਼ੁਭ ਸ਼ਾਮ! ਅੱਜ ਦਾ ਦਿਨ ਕਿਵੇਂ ਰਿਹਾ?",
+  "or-morning": "ସୁପ୍ରଭାତ! କଦମରେ ଆପଣଙ୍କୁ ସ୍ୱାଗତ। ଆଜି ଟିକେ ଚାଲିବା କି?",
+  "or-afternoon": "ନମସ୍କାର! ଆଜି କିଛି ସମୟ ଧୀରେ ଧୀରେ ଚାଲନ୍ତୁ।",
+  "or-evening": "ଶୁଭ ସନ୍ଧ୍ୟା! ଆଜିର ଦିନ କେମିତି କଟିଲା?",
 };
 
 // A process-wide ceiling also bounds spend when client IP headers are untrusted.
@@ -103,7 +125,7 @@ export async function POST(request: Request) {
   }
   const key = gate.key;
 
-  // Twelve possible entries (en, hi, kn, bn × morning/afternoon/evening). Share in-flight work and drop failures for retry.
+  // 33 possible entries (11 languages × morning/afternoon/evening). Share in-flight work and drop failures for retry.
   let clip = clips.get(id);
   if (!clip) {
     clip = synthesize(id as GreetingId, key).catch((error) => {

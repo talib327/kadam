@@ -1,5 +1,12 @@
 import { bn } from "./bn";
 import { en } from "./en";
+import { gu } from "./gu";
+import { ml } from "./ml";
+import { mr } from "./mr";
+import { or } from "./or";
+import { pa } from "./pa";
+import { ta } from "./ta";
+import { te } from "./te";
 import { LANGUAGE_NAMES } from "@/lib/i18n/languages";
 import type { Activity, Lang } from "@/lib/types";
 
@@ -582,6 +589,6 @@ const kn: typeof hi = {
   },
 };
 
-export const messages: Record<Lang, typeof hi> = { hi, kn, en, bn };
+export const messages: Record<Lang, typeof hi> = { hi, kn, en, bn, ta, te, mr, gu, ml, pa, or };
 export type Messages = typeof hi;
 export const languageNames: Record<Lang, string> = LANGUAGE_NAMES;

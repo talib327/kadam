@@ -57,7 +57,20 @@ it("rejects arbitrary inputs and fails closed without credentials", async () => 
   expect(upstream).not.toHaveBeenCalled();
 });
 
-it.each(["hi", "kn", "en", "bn"])("uses the Bulbul contract once per %s greeting", async lang => {
+it.each([
+  ["en", "en-IN"],
+  ["hi", "hi-IN"],
+  ["kn", "kn-IN"],
+  ["bn", "bn-IN"],
+  ["ta", "ta-IN"],
+  ["te", "te-IN"],
+  ["mr", "mr-IN"],
+  ["gu", "gu-IN"],
+  ["ml", "ml-IN"],
+  ["pa", "pa-IN"],
+  // Odia uses od-IN on Sarvam REST Bulbul v3 while browser/app locale stays or / or-IN.
+  ["or", "od-IN"],
+])("uses the Bulbul contract once per %s greeting (%s)", async (lang, expectedLocale) => {
   const { POST } = await import("../../app/api/welcome/route");
   const wav = Buffer.from("RIFF0000WAVE" + "0".repeat(50));
   upstream.mockImplementation(() => Response.json({ audios: [wav.toString("base64")] }));
@@ -70,7 +83,7 @@ it.each(["hi", "kn", "en", "bn"])("uses the Bulbul contract once per %s greeting
     expect(url).toBe("https://api.sarvam.ai/text-to-speech");
     expect(options.headers["api-subscription-key"]).toBe("fake");
     expect(JSON.parse(options.body)).toMatchObject({
-      language_code: lang + "-IN", model: "bulbul:v3", speaker: "shubh", text: expect.any(String),
+      language_code: expectedLocale, model: "bulbul:v3", speaker: "shubh", text: expect.any(String),
     });
   }
   expect(upstream).toHaveBeenCalledTimes(3);
