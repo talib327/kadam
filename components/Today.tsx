@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useRef, useState } from "react";
 import { activeDateSet, sortActivitiesWalkFirst, totalActiveDays } from "@/lib/dailyStreak";
 import { getNewlyReachedStage } from "@/lib/garden/growth";
@@ -7,13 +7,12 @@ import { formatDate, formatNumber } from "@/lib/i18n/formatting";
 import { update } from "@/lib/store";
 import { addDays, addLog } from "@/lib/streak";
 import type { Activity, Log, State } from "@/lib/types";
-import { messages, type Messages } from "@/messages";
+import type { Messages } from "@/messages";
 import type { Screen } from "./BottomNav";
 import { GroupArt, Icon as Glyph } from "./design/art";
 import { Action, SectionTitle, designText, link, panel, primary, secondary } from "./design/ui";
 import { Movement, Diary } from "./Movement";
 import { minutesOn, removeLatest } from "@/lib/movement";
-import { rooted } from "@/messages/rooted";
 import { DailyStreak } from "./DailyStreak";
 import { VirtualPlant, type PlantFeedback } from "./garden/VirtualPlant";
 import { WelcomeSpeaker } from "./WelcomeSpeaker";
@@ -29,12 +28,12 @@ export function Today({ state, today, go, history }: Props) {
   const d = designText(state.lang);
   const [manual, setManual] = useState(false);
   const [choose, setChoose] = useState(false);
-  const r = rooted[state.lang];
+  const r = getBundle(state.lang).rooted;
   const [showYesterday, setShowYesterday] = useState(false);
   const [lastWeek, setLastWeek] = useState(false);
   const [feedback, setFeedback] = useState<PlantFeedback>(null);
   const feedbackId = useRef(0);
-  const t = messages[state.lang];
+  const t = getBundle(state.lang).messages;
 
   const active = activeDateSet(state.logs, today);
   const hasLoggedToday = active.has(today);
@@ -80,7 +79,7 @@ export function Today({ state, today, go, history }: Props) {
           onLogged={handleLogged}
           onRemoved={handleRemoved}
         />
-        {lastWeek && <p role="status">{rooted[state.lang].last}</p>}
+        {lastWeek && <p role="status">{getBundle(state.lang).rooted.last}</p>}
         <button type="button" className={primary+" justify-self-start"} onClick={() => setShowYesterday(false)}>
           {t.save}
         </button>
@@ -171,23 +170,23 @@ function ActivityButtons({ state, date, today, t, onLogged, onRemoved }: Buttons
     loggedAt.current[activity] = Date.now();
     let prevLogs: Log[] = [];
     let nextLogs: Log[] = [];
-    update((s) => {
+    const saved = update((s) => {
       prevLogs = s.logs;
       nextLogs = addLog(s.logs, activity, date, today);
       return { logs: nextLogs };
     });
-    onLogged(prevLogs, nextLogs, date);
+    if (saved) onLogged(prevLogs, nextLogs, date);
   }
 
   function undo(activity: Activity) {
     if (Date.now() - (loggedAt.current[activity] ?? 0) < DOUBLE_TAP_MS) return;
     loggedAt.current[activity] = Date.now();
     let nextLogs: Log[] = [];
-    update((s) => {
+    const saved = update((s) => {
       nextLogs = removeLatest(s.logs, activity, date);
       return { logs: nextLogs };
     });
-    onRemoved(nextLogs, date);
+    if (saved) onRemoved(nextLogs, date);
   }
 
   return (
@@ -203,7 +202,7 @@ function ActivityButtons({ state, date, today, t, onLogged, onRemoved }: Buttons
               type="button"
               className={"activity flex w-full flex-wrap items-center gap-3 text-left "+(done ? "done" : "")}
               aria-label={done ? `${name}, ${t.done}. ${t.undo}` : name}
-              aria-description={!done && date === today ? rooted[state.lang].log : undefined}
+              aria-description={!done && date === today ? getBundle(state.lang).rooted.log : undefined}
               onClick={() => (done ? undo(a) : log(a))}
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e8f1e1] text-green">
@@ -212,17 +211,17 @@ function ActivityButtons({ state, date, today, t, onLogged, onRemoved }: Buttons
               <span className="min-w-0 flex-1">
                 <strong id={"label-" + a}>{name}</strong>
                 <span className="block text-sm text-muted">
-                  {minutes > 0 ? <small className="text-sm">{formatNumber(minutes,state.lang)} {rooted[state.lang].min}</small> : done ? t.done : formatNumber(0,state.lang)+" "+rooted[state.lang].min}
-                  {" "}{date === today ? t.today : rooted[state.lang].yesterday}
+                  {minutes > 0 ? <small className="text-sm">{formatNumber(minutes,state.lang)} {getBundle(state.lang).rooted.min}</small> : done ? t.done : formatNumber(0,state.lang)+" "+getBundle(state.lang).rooted.min}
+                  {" "}{date === today ? t.today : getBundle(state.lang).rooted.yesterday}
                 </span>
               </span>
-              <span className="text-sm font-bold text-green">{done ? t.undo : rooted[state.lang].log}</span>
+              <span className="text-sm font-bold text-green">{done ? t.undo : getBundle(state.lang).rooted.log}</span>
             </button>
             {date === today && (
               <button
                 className={"start-time mt-3 "+secondary}
                 disabled={!!state.timer}
-                title={rooted[state.lang].timer + " · " + name}
+                title={getBundle(state.lang).rooted.timer + " · " + name}
                 aria-describedby={"label-" + a}
                 onClick={() => {
                   update((s) =>
@@ -233,7 +232,7 @@ function ActivityButtons({ state, date, today, t, onLogged, onRemoved }: Buttons
                   document.getElementById("activity-list")?.scrollIntoView({ block: "start" });
                 }}
               >
-                <Glyph name="play" size={16}/><span>{rooted[state.lang].start}</span>
+                <Glyph name="play" size={16}/><span>{getBundle(state.lang).rooted.start}</span>
               </button>
             )}
           </div>

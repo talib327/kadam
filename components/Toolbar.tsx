@@ -1,5 +1,7 @@
 "use client";
-
+import { LanguageRetry } from "./LanguageRetry";
+import { useLanguageChoice } from "@/lib/i18n/useLanguageChoice";
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import { Volume2, Square } from "lucide-react";
 import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
@@ -8,9 +10,9 @@ import { formatDate } from "@/lib/i18n/formatting";
 import { SELECTOR_LANG_ORDER } from "@/lib/i18n/languages";
 import { update } from "@/lib/store";
 import type { Lang } from "@/lib/types";
-import { languageNames, messages } from "@/messages";
+import { LANGUAGE_NAMES as languageNames } from "@/lib/i18n/languages";
 import { Brand, Icon } from "./design/art";
-import { rooted } from "@/messages/rooted";
+
 
 export function Toolbar({
   lang,
@@ -27,8 +29,9 @@ export function Toolbar({
   settings: () => void;
   large: boolean;
 }) {
-  const t = messages[lang],
-    r = rooted[lang];
+  const t = getBundle(lang).messages,
+    r = getBundle(lang).rooted;
+  const choice = useLanguageChoice(next => update(() => ({ lang: next })));
   const [reading, setReading] = useState(false);
   const [error, setError] = useState(false);
   const audioOwnerRef = useRef<symbol>(Symbol("toolbar-read"));
@@ -87,8 +90,9 @@ export function Toolbar({
         <Icon name="globe" size={17}/>
         <select className="min-h-11 max-w-[100px] cursor-pointer bg-transparent text-sm"
           aria-label={t.language}
-          value={lang}
-          onChange={(e) => update(() => ({ lang: e.target.value as Lang }))}
+          value={choice.pending ?? lang}
+          aria-busy={!!choice.pending}
+          onChange={(e) => choice.choose(e.target.value as Lang)}
         >
           {SELECTOR_LANG_ORDER.map((l) => (
             <option key={l} value={l}>
@@ -115,6 +119,7 @@ export function Toolbar({
         {reading ? <Square /> : <Volume2 size={19}/>}
       </button>
       </div>
+      {choice.failed && <LanguageRetry lang={choice.failed} retry={() => choice.choose(choice.failed!)} />}
       {error && (
         <button className="audio-note" onClick={() => setError(false)}>
           <span role="status">{r.unavailable} ×</span>

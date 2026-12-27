@@ -8,6 +8,8 @@ type Props = {
   lang: Lang;
   t: Messages;
   status: SessionStatus;
+  started: boolean;
+  canInstruct: boolean;
   canPrev: boolean;
   slower: boolean;
   onSpeak: () => void;
@@ -26,6 +28,8 @@ export function ExerciseControls({
   lang,
   t,
   status,
+  started,
+  canInstruct,
   canPrev,
   slower,
   onSpeak,
@@ -45,7 +49,7 @@ export function ExerciseControls({
   return (
     <div className="player-controls">
       <div className="voice-row">
-        <button type="button" className="quiet voice-btn" onClick={onSpeak}>
+        <button type="button" className="quiet voice-btn" disabled={!canInstruct} onClick={onSpeak}>
           <Icon name="volume" size={26} />
           <span>{ex.speaker}</span>
         </button>
@@ -64,22 +68,22 @@ export function ExerciseControls({
       </div>
 
       <div className="control-grid">
-        <button type="button" className="ctrl-btn" onClick={onPrev} disabled={!canPrev}>
+        <button type="button" className="ctrl-btn" onClick={onPrev} disabled={!canInstruct || !canPrev}>
           <Icon name="prev" size={28} />
           <span>{ex.previous}</span>
         </button>
 
-        <button type="button" className="ctrl-btn" onClick={onRepeat}>
+        <button type="button" className="ctrl-btn" disabled={!canInstruct} onClick={onRepeat}>
           <Icon name="repeat" size={26} />
           <span>{ex.repeat}</span>
         </button>
 
-        <button type="button" className="ctrl-btn primary-ctrl" onClick={onPauseToggle}>
+        <button type="button" className="ctrl-btn primary-ctrl" disabled={!started} onClick={onPauseToggle}>
           <Icon name={isPaused ? "play" : "pause"} size={28} />
           <span>{isPaused ? ex.resume : ex.pause}</span>
         </button>
 
-        <button type="button" className="ctrl-btn" onClick={onNext}>
+        <button type="button" className="ctrl-btn" disabled={!canInstruct} onClick={onNext}>
           <Icon name="next" size={28} />
           <span>{ex.next}</span>
         </button>

@@ -1,11 +1,14 @@
 "use client";
-
+import { onboarding } from "@/messages/onboarding";
+import { LanguageRetry } from "./LanguageRetry";
+import { useLanguageChoice } from "@/lib/i18n/useLanguageChoice";
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useState } from "react";
 import { SETUP_LANG_ORDER } from "@/lib/i18n/languages";
 import { save } from "@/lib/store";
 import { DEFAULT_GOAL, weekStart } from "@/lib/streak";
 import type { Activity, Lang } from "@/lib/types";
-import { languageNames, messages } from "@/messages";
+import { LANGUAGE_NAMES as languageNames } from "@/lib/i18n/languages";
 import { ActivityPicker } from "./ActivityPicker";
 import { Brand } from "./design/art";
 import { designText, panel, primary, secondary, field } from "./design/ui";
@@ -20,7 +23,11 @@ export function Setup({ today }: { today: string }) {
   const [adult, setAdult] = useState(false);
   const [error, setError] = useState("");
 
-  const d = designText(lang ?? "en");
+  const choice = useLanguageChoice(next => {
+    document.documentElement.lang = next;
+    setLang(next);
+  });
+  const d = lang ? designText(lang) : onboarding;
   const photo = (
     <section className="relative isolate flex min-h-[230px] flex-col justify-end overflow-hidden rounded-[25px] bg-[#183628] p-6 text-white md:min-h-[490px] md:p-9">
           <img src="/kadam-park.webp" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center]"/>
@@ -39,19 +46,17 @@ export function Setup({ today }: { today: string }) {
             <h1 className="mb-4 font-display text-3xl leading-tight sm:text-4xl">Choose your language</h1>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {SETUP_LANG_ORDER.map(l => (
-                <button key={l} lang={l} className={secondary+" break-words px-2 text-center leading-snug"} onClick={() => {
-                  document.documentElement.lang = l;
-                  setLang(l);
-                }}>{languageNames[l]}</button>
+                <button key={l} lang={l} className={secondary+" break-words px-2 text-center leading-snug"} aria-busy={choice.pending === l} onClick={() => choice.choose(l)}>{languageNames[l]}</button>
               ))}
             </div>
+            {choice.failed && <LanguageRetry lang={choice.failed} retry={() => choice.choose(choice.failed!)} />}
           </section>
         </main>
       </div>
     );
   }
 
-  const t = messages[lang];
+  const t = getBundle(lang).messages;
   const problem = [!name.trim() && t.nameError, !activities.length && t.activitiesError, !adult && t.adultError][step];
 
   function next() {
@@ -86,7 +91,7 @@ export function Setup({ today }: { today: string }) {
           next();
         }}
       >
-        <p className="text-sm font-bold text-green">{d.setupStepOf(step + 1)}</p>
+        <p className="text-sm font-bold text-green">{designText(lang).setupStepOf(step + 1)}</p>
         <div className="grid grid-cols-3 gap-2" aria-hidden="true">
           {[0,1,2].map(i => <span key={i} className={"h-1.5 rounded-full "+(i <= step ? "bg-green" : "bg-[#e5ece0]")}/>)}
         </div>

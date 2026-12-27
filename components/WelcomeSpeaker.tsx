@@ -1,18 +1,17 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
 import type { Lang } from "@/lib/types";
 import { greetingId } from "@/lib/welcome";
 import { welcomeAudio } from "@/lib/welcomeAudio";
-import { messages } from "@/messages";
 import { Icon } from "./design/art";
 
 // Today remounts when returning from other screens.
 let entered = false;
 
 export function WelcomeSpeaker({ lang, enabled }: { lang: Lang; enabled: boolean }) {
-  const t = messages[lang].welcome;
+  const t = getBundle(lang).messages.welcome;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const player = useRef<HTMLAudioElement | null>(null);

@@ -80,6 +80,40 @@ describe("Phase 4 — Exercise narration asset resolution & safety", () => {
     expect(resolveNarrationAsset(demoExercise, "non-existent-step", "hi")).toBeNull();
   });
 
+  it("keeps the first instruction pending through a paused intro and ignores stale completion", async () => {
+    const queue = resolveStartNarrationQueue(approvedExercise, "en", {en: "fixture"});
+    const clips: AudioElementLike[] = [];
+    const sources: string[] = [];
+    const player = new ExerciseAudioPlayer({
+      createAudio(src) {
+        const clip: AudioElementLike = {src, currentTime: 0, playbackRate: 1,
+          onended: null, onerror: null, onloadedmetadata: null, play: async () => {}, pause() {}};
+        sources.push(src);
+        clips.push(clip);
+        return clip;
+      },
+      callbacks: {onEnded() {
+        const next = queue.shift();
+        if (next) void player.play(next.src);
+      }},
+    });
+    await player.play(queue.shift()!.src);
+    const ended = clips[0].onended!;
+    clips[0].currentTime = 1.5;
+    player.pause();
+    ended();
+    expect(clips).toHaveLength(1);
+    await player.resume();
+    expect(player.getSavedTime()).toBe(1.5);
+    clips[0].onended!();
+    ended();
+    expect(sources).toEqual([
+      buildExerciseAudioPath(approvedExercise.id, "en", SAFETY_LINE_ID),
+      buildExerciseAudioPath(approvedExercise.id, "en", approvedExercise.steps[0].id),
+    ]);
+    player.stopAndReset();
+  });
+
   it("6 & 27: queues approved safety introduction first and never plays mismatched language", () => {
     const safetyText = {
       en: "Stop if you feel pain or dizziness.",
@@ -91,7 +125,7 @@ describe("Phase 4 — Exercise narration asset resolution & safety", () => {
 
     // Kannada safety text missing -> must NOT substitute English/Hindi safety text
     const knQueue = resolveStartNarrationQueue(approvedExercise, "kn", safetyText);
-    expect(knQueue.map((q) => q.lineId)).toEqual([approvedExercise.steps[0].id]);
+    expect(knQueue).toEqual([]);
 
     // Demo exercise never marks itself approved even if safetyText is passed
     const demoQueue = resolveStartNarrationQueue(demoExercise, "en", safetyText);

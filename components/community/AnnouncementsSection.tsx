@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import {
   defaultMockAnnouncementRepository,
@@ -24,8 +24,8 @@ import {
 import { formatDateTimeIST } from "@/lib/i18n/formatting";
 import { SELECTOR_LANG_ORDER } from "@/lib/i18n/languages";
 import type { Lang } from "@/lib/types";
-import { languageNames } from "@/messages";
-import { rooted } from "@/messages/rooted";
+import { LANGUAGE_NAMES as languageNames } from "@/lib/i18n/languages";
+
 
 type Props = {
   groupId: string;
@@ -48,7 +48,7 @@ export function AnnouncementsSection({
   repository = defaultMockAnnouncementRepository,
   translator = defaultMockAnnouncementTranslator,
 }: Props) {
-  const a = rooted[lang].announcements;
+  const a = getBundle(lang).rooted.announcements;
   const [items, setItems] = useState<Announcement[]>([]);
   const [composerOpen, setComposerOpen] = useState(false);
   const [draft, setDraft] = useState("");

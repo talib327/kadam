@@ -121,14 +121,16 @@ export function resolveStartNarrationQueue(
   safetyText?: Partial<Record<Lang, string>>,
 ): NarrationAsset[] {
   const queue: NarrationAsset[] = [];
-  if (exercise.reviewStatus === "approved" && safetyText?.[lang]?.trim()) {
+  if (exercise.reviewStatus === "approved") {
+    if (!safetyText?.[lang]?.trim()) return [];
     const safety = resolveNarrationAsset(exercise, SAFETY_LINE_ID, lang, { safetyText });
-    if (safety) queue.push(safety);
+    if (!safety) return [];
+    queue.push(safety);
   }
   const firstStep = exercise.steps[0];
   if (firstStep) {
     const stepAsset = resolveNarrationAsset(exercise, firstStep.id, lang, { safetyText });
     if (stepAsset) queue.push(stepAsset);
   }
-  return queue;
+  return queue.at(-1)?.kind === "step" ? queue : [];
 }

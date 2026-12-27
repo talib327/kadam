@@ -204,6 +204,8 @@ test.describe("Phase 5B & 5C — 11-language multilingual suite (zero credits)",
       await page.getByRole("button", { name: t.navExercise, exact: true }).tap();
       await expect(page.getByRole("heading", { name: lt.sectionTitle })).toBeVisible();
       await page.locator('[data-section="demo-catalog"] .exercise-start-btn').first().tap();
+      await expect(page.getByRole("button", { name: t.exercise.speaker })).toBeDisabled();
+      await page.getByRole("button", { name: t.exercise.beginStep }).tap();
       await page.getByRole("button", { name: t.exercise.speaker }).tap();
       await expect(page.getByText(t.exercise.narrationUnavailable)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

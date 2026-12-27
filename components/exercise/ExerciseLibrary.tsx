@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useState } from "react";
 import { EXERCISE_CATALOG, EXERCISE_CATEGORIES, filterExercisesByCategory } from "@/lib/exercise/catalog";
 import { PROVISIONAL_GUIDES } from "@/lib/exercise/guides";
@@ -7,16 +7,12 @@ import type { GuideMove } from "@/lib/exercise/guideTypes";
 import type { ExerciseCategory, ExerciseItem } from "@/lib/exercise/types";
 import type { Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
-import { learnMessages } from "@/messages/learn";
-import { rooted } from "@/messages/rooted";
 import { Heading } from "@/components/Heading";
 import { Icon } from "../design/art";
 import { BackToToday, designText, field, panel, secondary } from "../design/ui";
 import { GuideFrame } from "./GuideFrame";
 import { GuideFigure } from "./GuideFigure";
-
 import { ExerciseCard } from "./ExerciseCard";
-
 import { GuidePlayer } from "./GuidePlayer";
 
 type Props = {
@@ -30,7 +26,7 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
   const [category, setCategory] = useState<ExerciseCategory | "all">("all");
   const [activeGuide, setActiveGuide] = useState<GuideMove | null>(null);
   const ex = t.exercise;
-  const lt = learnMessages[lang];
+  const lt = getBundle(lang).learn;
   const d = designText(lang);
   const [query,setQuery] = useState("");
   const [level,setLevel] = useState("");
@@ -102,7 +98,7 @@ export function ExerciseLibrary({ lang, t, home, onSelect }: Props) {
         })}
         </div>
         <aside className="mt-4 rounded-2xl bg-[#f8eee0] p-4">
-          <h2 className="font-display text-xl font-semibold">{rooted[lang].learn}</h2>
+          <h2 className="font-display text-xl font-semibold">{getBundle(lang).rooted.learn}</h2>
           <p role="note" className="mt-1 text-sm text-muted"><strong>{lt.awaitingBadge}</strong> · {lt.sectionHint}</p>
         </aside>
       </section>)}

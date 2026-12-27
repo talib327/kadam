@@ -1,10 +1,8 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useState } from "react";
 import { Clock3, UsersRound, MapPin, Plus, Hourglass } from "lucide-react";
 import { formatTimeDisplay } from "@/lib/community/invitations";
-import { messages } from "@/messages";
-import { rooted } from "@/messages/rooted";
 import type { Lang } from "@/lib/types";
 import { GroupArt } from "../design/art";
 import { Sheet } from "../Movement";
@@ -17,8 +15,8 @@ type LocalGroups = { requests: string[]; created: Group[] };
 const key = "kadam.groups.v1";
 
 export function Groups({ lang, area }: { lang: Lang; area: string }) {
-  const t = messages[lang],
-    r = rooted[lang];
+  const t = getBundle(lang).messages,
+    r = getBundle(lang).rooted;
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<LocalGroups>({ requests: [], created: [] });
   useEffect(() => {

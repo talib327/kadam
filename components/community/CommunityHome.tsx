@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import {
   filterDiscoveryInvitations,
@@ -17,7 +17,6 @@ import { Groups } from "./Groups";
 import { Info } from "lucide-react";
 import styles from "./GroupsHome.module.css";
 import { BackToToday } from "../design/ui";
-import { rooted } from "@/messages/rooted";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { CreateInvitation } from "./CreateInvitation";
@@ -159,13 +158,14 @@ export function CommunityHome({
     showToast(copied ? c.copiedMsg : msg);
   }
 
-  function handleConfirmComplete(inv: Invitation): "logged" | "duplicate" {
+  function handleConfirmComplete(inv: Invitation): "logged" | "duplicate" | null {
     let outcome: "logged" | "duplicate" = "logged";
-    update((s) => {
+    const saved = update((s) => {
       const updated = addLog(s.logs, inv.activity, inv.date, today);
       if (updated === s.logs) outcome = "duplicate";
       return { logs: updated };
     });
+    if (!saved) return null;
     setCommunity(repository.markCompleted(inv.id, LOCAL_USER_ID, today));
     return outcome;
   }
@@ -218,7 +218,7 @@ export function CommunityHome({
         t={t}
         onChange={(loc) => setCommunity(repository.setLocality(loc, today))}
       />
-      <h2 className={styles.groupTitle}>{rooted[lang].together}</h2>
+      <h2 className={styles.groupTitle}>{getBundle(lang).rooted.together}</h2>
       <Groups lang={lang} area={community.selectedLocality} />
       <header ref={invitationsHeading} className={styles.invitationHeading}>
         <h2>{c.title}</h2>

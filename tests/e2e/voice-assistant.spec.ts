@@ -162,6 +162,35 @@ test.describe("Phase 1 & 2 Voice Assistant (isolated zero-credit)", () => {
     expect(voiceRes.status()).toBe(503);
   });
 
+  test("a failed voice save keeps the proposal available for one retry", async ({ page }) => {
+    const blocked = await blockExternalAndSeed(page, "en");
+    await page.route("**/api/voice", route => route.fulfill({json: {
+      intent: "log", entries: [{activity:"walk",day:"today",minutes:30}],
+    }}));
+    await page.route("**/api/speak", route => route.fulfill({status:503}));
+    await page.goto("/");
+    const count = () => page.evaluate(() => JSON.parse(localStorage.getItem("kadam.v1")!).logs.length);
+    const before = await count();
+    const button = (name:string) => page.getByRole("button",{name, exact:true});
+    await button("Speak").click();
+    await button("Stop").click();
+    await expect(button("Yes, save")).toBeVisible();
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function () {
+        Storage.prototype.setItem = original;
+        throw new DOMException("Full","QuotaExceededError");
+      };
+    });
+    await button("Yes, save").click();
+    await page.getByRole("dialog",{name:/Not saved/}).getByRole("button",{name:"Back"}).click();
+    expect(await count()).toBe(before);
+    await button("Yes, save").click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    expect(await count()).toBe(before+1);
+    expect(blocked).toEqual([]);
+  });
+
   test("auto-stops after speech+silence, plays confirmation, replays without extra fetch, saves once", async ({ page }) => {
     const blocked = await blockExternalAndSeed(page, "en");
     let speakCalls = 0;

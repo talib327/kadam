@@ -1,19 +1,17 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useState } from 'react'
 import { Icon, PlantArt } from './art'
 import type { IconName } from './art'
 import { getGardenProgress, PLANT_STAGES } from "@/lib/garden/growth";
 import { activeDateSet, dailyStats } from "@/lib/dailyStreak";
-import { getBrowserLocale } from "@/lib/i18n/languages";
-import { messages } from "@/messages";
 import { ACTIVITIES, type State } from "@/lib/types";
 import type { Screen } from "../BottomNav";
 import { ManualEntry } from "../Movement";
-import { formatNumber } from "@/lib/i18n/formatting";
+import { formatDate, formatNumber } from "@/lib/i18n/formatting";
 import { Heading } from "../Heading";
 import { BackToToday, designText } from "./ui";
-import { rooted } from "@/messages/rooted";
+
 
 const goals = PLANT_STAGES.map(stage => stage.minDays);
 const card = 'min-w-0 rounded-[23px] border border-line bg-white'
@@ -42,7 +40,7 @@ export function Journey({state,today,view,go,openHistory}: Props & {view:"plant"
 function PlantJourney({state, today}: Props) {
   const d = designText(state.lang);
   const number = (value: number) => formatNumber(value, state.lang);
-  const garden = messages[state.lang].garden;
+  const garden = getBundle(state.lang).messages.garden;
   const names = PLANT_STAGES.map(stage => garden.stages[stage.id]);
   const progress = getGardenProgress(state.logs,today);
   const current = progress.stage.order;
@@ -80,8 +78,7 @@ function ProgressJourney({state, today, openHistory}: Props) {
     section?.scrollIntoView({ block: "start" });
   }, [openHistory]);
   const d = designText(state.lang);
-  const locale = getBrowserLocale(state.lang);
-  const labels = messages[state.lang];
+  const labels = getBundle(state.lang).messages;
   const activities = ACTIVITIES.map(id => labels.activity[id]);
   const active = activeDateSet(state.logs,today);
   const logs = state.logs.filter(l => active.has(l.date)).map(l => ({
@@ -105,7 +102,7 @@ function ProgressJourney({state, today, openHistory}: Props) {
   }
   const sortedDays = [...dates.keys()].sort()
   const weekCount = sortedDays.filter(day => day >= keyOf(week) && day <= today).length
-  const min = rooted[state.lang].min
+  const min = getBundle(state.lang).rooted.min
   const metrics: [IconName, string, number | string][] = [
     ['flame', d.currentStreak, current],
     ['target', d.longestStreak, longest],
@@ -114,7 +111,7 @@ function ProgressJourney({state, today, openHistory}: Props) {
     ['check', d.weeklyConsistency, `${number(weekCount)} / ${number(4)}`],
     ['clock', d.totalActivityMinutes, logs.reduce((sum, item) => sum + item.minutes, 0)],
   ]
-  const format = (d: Date, options: Intl.DateTimeFormatOptions) => d.toLocaleDateString(locale, options)
+  const format = (d: Date, options: Intl.DateTimeFormatOptions) => formatDate(keyOf(d), state.lang, options)
   const full = (date: string) => format(asDate(date), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   const navigate = (n: number, mode = view) => {
     setOffset(n); setView(mode)

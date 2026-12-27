@@ -28,7 +28,7 @@ test("timer persists, pauses, resets and adds minutes alongside manual entries",
   await button("Resume").click();
   await button("Finish").click();
   await button("Add minutes").click();
-  await page.getByRole("spinbutton").fill("9");
+  await page.getByRole("dialog").getByRole("textbox").fill("9");
   await page.getByRole("dialog").locator("button.primary").click();
   await expect(page.locator(".activity-row .activity small")).toHaveText("10 min");
   await expect(page.locator(".diary .entry")).toHaveCount(2);

@@ -1,14 +1,15 @@
 "use client";
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, History, X } from "lucide-react";
 import { Icon } from "./design/art";
 import { Action, designText, link, primary, secondary } from "./design/ui";
 import { update } from "@/lib/store";
-import { formatDate, formatDurationMMSS, formatNumber, formatTimeIST, normalizeIndicDigits } from "@/lib/i18n/formatting";
+import { formatDate, formatDurationMMSS, formatNumber, formatTimeIST, parseDurationMinutes } from "@/lib/i18n/formatting";
 import { elapsed, finishTimer, minutesOn } from "@/lib/movement";
 import { ACTIVITIES, type Log, type Activity, type State } from "@/lib/types";
-import { messages } from "@/messages";
-import { rooted } from "@/messages/rooted";
+import { recovery } from "@/messages/recovery";
+
 
 export function Sheet({
   title,
@@ -65,7 +66,7 @@ export function TimerBanner({ timer, lang, open }: {
     <div className="design mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ccd8c9] bg-[#e8f0de] px-4 py-2">
       <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-green">
         <Icon name="clock" size={19}/>
-        {messages[lang].activity[timer.activity]} · {timer.paused ? d.paused : d.inProgress}
+        {getBundle(lang).messages.activity[timer.activity]} · {timer.paused ? d.paused : d.inProgress}
         <span className="tabular-nums">{formatDurationMMSS(ms,lang)}</span>
       </p>
       <Action onClick={open}>{d.openTimer}</Action>
@@ -76,18 +77,18 @@ export function TimerBanner({ timer, lang, open }: {
 export function Movement({ state, today, history }: { state: State; today: string; history: () => void }) {
   const [receipt, setReceipt] = useState<Log | null>(null);
   const { timer, lang } = state;
-  const t = messages[lang],
-    r = rooted[lang];
+  const t = getBundle(lang).messages,
+    r = getBundle(lang).rooted;
   const ms = useElapsed(timer);
   const d = designText(lang);
   function finish() {
     let saved: Log | undefined;
-    update(s => {
+    const committed = update(s => {
       const result = finishTimer(s, Date.now());
       saved = result.logs?.at(-1);
       return result;
     });
-    if (saved) setReceipt(saved);
+    if (committed && saved) setReceipt(saved);
   }
 
   if (!timer) {
@@ -173,7 +174,7 @@ type DiaryProps = {
 };
 
 export function Diary({ state, today, yesterday, history, manual, setManual, choose, closeChoose }: DiaryProps) {
-  const t = messages[state.lang], r = rooted[state.lang];
+  const t = getBundle(state.lang).messages, r = getBundle(state.lang).rooted;
   const entries = state.logs
     .map((l, i) => ({ ...l, i }))
     .filter((l) => l.date === today)
@@ -217,7 +218,8 @@ export function Diary({ state, today, yesterday, history, manual, setManual, cho
           event.preventDefault();
           const activity = new FormData(event.currentTarget).get("activity") as Activity;
           if (!state.activities.includes(activity)) return;
-          update(s => s.timer ? {} : {timer:{ activity, date:today, elapsed:0, started:Date.now(), paused:false }});
+          const saved = update(s => s.timer ? {} : {timer:{ activity, date:today, elapsed:0, started:Date.now(), paused:false }});
+          if (!saved) return;
           closeChoose();
           document.getElementById("activity-list")?.scrollIntoView({block:"start"});
         }}>
@@ -233,7 +235,9 @@ export function Diary({ state, today, yesterday, history, manual, setManual, cho
 }
 
 export function ManualEntry({state,today,close}: {state: State; today: string; close: () => void}) {
-  const t = messages[state.lang], r = rooted[state.lang];
+  const t = getBundle(state.lang).messages, r = getBundle(state.lang).rooted;
+  const [invalid, setInvalid] = useState(false);
+  const errorId = useId();
   return (
     <Sheet closeLabel={r.cancel} title={r.manual} close={close}>
       <form
@@ -241,16 +245,15 @@ export function ManualEntry({state,today,close}: {state: State; today: string; c
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const activity = data.get("activity") as Activity,
-            minutes = Number(normalizeIndicDigits(String(data.get("minutes") ?? "").trim()));
-          if (
-            !ACTIVITIES.includes(activity) ||
-            !Number.isInteger(minutes) ||
-            minutes < 1 ||
-            minutes > 180
-          )
+            minutes = parseDurationMinutes(String(data.get("minutes") ?? ""));
+          if (!ACTIVITIES.includes(activity)) return;
+          if (minutes === null) {
+            setInvalid(true);
+            e.currentTarget.querySelector("input")?.focus();
             return;
-          update((s) => ({ logs: [...s.logs, { activity, date: today, minutes, at: Date.now() }] }));
-          close();
+          }
+          const saved = update((s) => ({ logs: [...s.logs, { activity, date: today, minutes, at: Date.now() }] }));
+          if (saved) close();
         }}
       >
         <p className="text-sm text-muted">
@@ -268,8 +271,11 @@ export function ManualEntry({state,today,close}: {state: State; today: string; c
         </label>
         <label>
           {designText(state.lang).minutesSpent}
-          <input type="number" name="minutes" min="1" max="180" required inputMode="numeric" />
+          <input type="text" name="minutes" inputMode="numeric" aria-required="true"
+            aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined}
+            onChange={() => setInvalid(false)} />
         </label>
+        {invalid && <p role="alert" id={errorId}>{recovery[state.lang][4]}</p>}
         <button className="primary">{t.save}</button>
       </form>
     </Sheet>

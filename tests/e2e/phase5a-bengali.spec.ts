@@ -207,6 +207,8 @@ test.describe("Phase 5A — Bengali integration & 4-language compatibility (zero
     await page.getByRole("button", { name: bn.navExercise, exact: true }).tap();
     await expect(page.getByRole("heading", { name: learnMessages.bn.sectionTitle })).toBeVisible();
     await page.locator('[data-section="demo-catalog"] .exercise-start-btn').first().tap();
+    await expect(page.getByRole("button", { name: bn.exercise.speaker })).toBeDisabled();
+    await page.getByRole("button", { name: bn.exercise.beginStep }).tap();
     await page.getByRole("button", { name: bn.exercise.speaker }).tap();
     await expect(page.getByText(bn.exercise.narrationUnavailable)).toBeVisible();
 

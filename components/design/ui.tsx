@@ -1,5 +1,6 @@
+import { getBundle } from "@/lib/i18n/loadMessages";
 import type { ReactNode } from "react";
-import { designMessages, type DesignMessages } from "@/messages/design";
+import type { DesignMessages } from "@/messages/design";
 import type { Lang } from "@/lib/types";
 import { Icon } from "./art";
 
@@ -18,9 +19,9 @@ export function Action({ children, onClick }: { children: ReactNode; onClick: ()
 }
 
 export function designText(lang: Lang): DesignMessages {
-  return designMessages[lang];
+  return getBundle(lang).design;
 }
 
 export function BackToToday({lang,home}: {lang: Lang; home: () => void}) {
-  return <Action onClick={home}>{designMessages[lang].backToToday}</Action>
+  return <Action onClick={home}>{getBundle(lang).design.backToToday}</Action>
 }

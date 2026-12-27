@@ -1,4 +1,6 @@
 import { getBrowserLocale, type Lang } from "./languages";
+import { odiaMonths, odiaWeekdays, odiaWeekdaysFull } from "@/messages/odiaCalendar";
+import { todayInIndia } from "../streak";
 
 const INDIC_DIGIT_SETS = [
   "০১২৩৪৫৬৭৮৯", // Bengali
@@ -34,6 +36,13 @@ export function normalizeIndicDigits(input: string): string {
   return out;
 }
 
+export function parseDurationMinutes(input: string): number | null {
+  const digits = normalizeIndicDigits(input.trim());
+  if (!/^[0-9]+$/.test(digits)) return null;
+  const minutes = Number(digits);
+  return minutes >= 1 && minutes <= 180 ? minutes : null;
+}
+
 /** Formats a numeric value using the language's native Intl numbering system. */
 export function formatNumber(value: number, lang: Lang): string {
   return new Intl.NumberFormat(getBrowserLocale(lang), { useGrouping: false }).format(value);
@@ -47,7 +56,17 @@ export function formatDate(
   lang: Lang,
   options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" },
 ): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(getBrowserLocale(lang), {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  if (lang === "or" && !Intl.DateTimeFormat.supportedLocalesOf("or-IN").length) {
+    const weekday = (date.getUTCDay() + 6) % 7;
+    const names = options.weekday === "long" ? odiaWeekdaysFull : odiaWeekdays;
+    const parts = [];
+    if (options.day) parts.push(formatNumber(date.getUTCDate(), lang));
+    if (options.month) parts.push(odiaMonths[date.getUTCMonth()]);
+    if (options.year) parts.push(formatNumber(date.getUTCFullYear(), lang));
+    return [options.weekday && names[weekday], parts.join(" ")].filter(Boolean).join(", ");
+  }
+  return date.toLocaleDateString(getBrowserLocale(lang), {
     ...options,
     timeZone: "UTC",
   });
@@ -65,6 +84,11 @@ export function formatTimeIST(epochMs: number, lang: Lang): string {
 /** Formats an ISO timestamp for announcements in Indian Standard Time (Asia/Kolkata). */
 export function formatDateTimeIST(iso: string, lang: Lang): string {
   try {
+    if (lang === "or" && !Intl.DateTimeFormat.supportedLocalesOf("or-IN").length) {
+      const date = new Date(iso);
+      const day = formatDate(todayInIndia(date), lang, { day: "numeric", month: "short" });
+      return `${day}, ${formatTimeIST(date.getTime(), lang)}`;
+    }
     return new Date(iso).toLocaleString(getBrowserLocale(lang), {
       day: "numeric",
       month: "short",

@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import { formatTimer } from "@/lib/exercise/session";
 import type { GuideMove } from "@/lib/exercise/guideTypes";
@@ -18,7 +18,6 @@ import {
 import { update } from "@/lib/store";
 import { todayInIndia } from "@/lib/streak";
 import type { Lang } from "@/lib/types";
-import { learnMessages } from "@/messages/learn";
 import { PROVISIONAL_GUIDES } from "@/lib/exercise/guides";
 import { GuideFrame } from "./GuideFrame";
 import { Heading } from "@/components/Heading";
@@ -34,7 +33,7 @@ type Props = {
 type PlayPhase = "preview" | "playing" | "paused" | "finished";
 
 export function GuidePlayer({ move, lang, onExit }: Props) {
-  const lt = learnMessages[lang];
+  const lt = getBundle(lang).learn;
   const [phase, setPhase] = useState<PlayPhase>("preview");
   const [timer, setTimer] = useState<PersistedGuideTimer | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -194,7 +193,8 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
     if (timer && timer.lineIndex === move.lines.length - 1 && move.reviewStatus === "approved") {
       const minutes = getCappedMinutes(timer);
       const today = todayInIndia(new Date(timer.startedAtMs));
-      update((s) => ({ logs: [...s.logs, { activity: "yoga", date: today, minutes, at: Date.now() }] }));
+      const saved = update((s) => ({ logs: [...s.logs, { activity: "yoga", date: today, minutes, at: Date.now() }] }));
+      if (!saved) return;
       setLoggedMinutes(minutes);
     } else {
       setLoggedMinutes(null);

@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { BookOpen, House, Mic, RotateCcw, Square, UsersRound, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AppTab } from "./BottomNav";
@@ -28,8 +28,8 @@ import {
   type SilenceStopReason,
 } from "@/lib/voice/silenceDetector";
 import { fetchConfirmationAudio } from "@/lib/voice/speakClient";
-import { messages } from "@/messages";
-import { rooted } from "@/messages/rooted";
+
+
 
 type Phase = "idle" | "busy" | "listening" | "confirm" | "progress" | "health" | "failed";
 type FailureReason = "silence" | "unclear" | "mic_denied" | "rate_limited" | "unavailable" | "network";
@@ -44,8 +44,8 @@ type Props = {
 };
 
 export function Speak({ lang, today, logs, home, onNavigate }: Props) {
-  const t = messages[lang];
-  const r = rooted[lang];
+  const t = getBundle(lang).messages;
+  const r = getBundle(lang).rooted;
   const v = r.voice;
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -503,7 +503,7 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
     setSaving(true);
     const at = Date.now();
     const toSave = deduplicateEntries(entries);
-    update((s) => ({
+    const saved = update((s) => ({
       logs: [
         ...s.logs,
         ...toSave.map((e, i) => ({
@@ -514,6 +514,11 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
         })),
       ],
     }));
+    if (!saved) {
+      savingRef.current = false;
+      setSaving(false);
+      return;
+    }
     // Stop confirmation audio immediately on Yes.
     cleanupAudioSession();
     // Keep dialog open briefly with disabled button so a rapid double-tap

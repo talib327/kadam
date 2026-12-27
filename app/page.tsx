@@ -1,20 +1,22 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { getBundle, hasMessages, loadMessages } from "@/lib/i18n/loadMessages";
+import { LanguageRetry } from "@/components/LanguageRetry";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { BottomNav, type Screen } from "@/components/BottomNav";
 import dynamic from "next/dynamic";
-
-import { TimerBanner } from "@/components/Movement";
-import { Settings } from "@/components/Settings";
+import { Sheet, TimerBanner } from "@/components/Movement";
 import { Setup } from "@/components/Setup";
-import { Speak } from "@/components/Speak";
 import { Toolbar } from "@/components/Toolbar";
 import { Today } from "@/components/Today";
 import type { ExerciseItem } from "@/lib/exercise/types";
-import { useKadam, useToday } from "@/lib/store";
-import type { Activity } from "@/lib/types";
-import { messages } from "@/messages";
+import { dismissSaveFailure, useSaveFailure, useKadam, useToday } from "@/lib/store";
+import type { Activity, Lang } from "@/lib/types";
+import { isSupportedLang } from "@/lib/i18n/languages";
+import { recovery } from "@/messages/recovery";
 
+
+const Settings = dynamic(() => import("@/components/Settings").then(m => m.Settings));
+const Speak = dynamic(() => import("@/components/Speak").then(m => m.Speak));
 const Journey = dynamic(() => import("@/components/design/Journey").then(m => m.Journey));
 const CommunityHome = dynamic(() =>
   import("@/components/community/CommunityHome").then((m) => m.CommunityHome),
@@ -27,7 +29,20 @@ const ExercisePlayer = dynamic(() =>
 );
 
 export default function Page() {
-  const state = useKadam();
+  const failed = useSaveFailure();
+  return <>
+    <Diary />
+    {failed && (
+      <Sheet close={dismissSaveFailure} closeLabel={getBundle(failed).rooted.voice.close} title={recovery[failed][2]}>
+        <button className="primary" onClick={dismissSaveFailure}>{getBundle(failed).messages.back}</button>
+      </Sheet>
+    )}
+  </>;
+}
+
+function Diary() {
+  const snapshot = useKadam();
+  const state = typeof snapshot === "string" ? null : snapshot;
   const today = useToday();
   const [tab, setTab] = useState<Screen>("today");
   const [destination, setDestination] = useState<"history" | "timer" | null>(null);
@@ -52,25 +67,55 @@ export default function Page() {
   });
   const [activeExercise, setActiveExercise] = useState<ExerciseItem | null>(null);
   const lang = state?.lang;
-
-  useEffect(() => {
-    if (lang) document.documentElement.lang = lang;
-  }, [lang]);
+  // A stored profile (including a change from another tab) can request a cold bundle.
+  const [failed, setFailed] = useState<Lang | null>(null);
+  const [attempt, retry] = useState(0);
+  const waiting = lang && !hasMessages(lang);
+  useLayoutEffect(() => {
+    if (!lang) return;
+    if (!waiting) {
+      document.documentElement.lang = lang;
+      return;
+    }
+    let current = true;
+    setFailed(null);
+    loadMessages(lang).then(
+      () => { if (current) retry(n => n + 1); },
+      () => { if (current) setFailed(lang); },
+    );
+    return () => { current = false; };
+  }, [lang, waiting, attempt]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("larger", !!state?.largeText);
   }, [state?.largeText]);
 
   if (state === undefined || !today) return <main />;
+  if (typeof snapshot === "string") {
+    const browserLang = navigator.language.split("-")[0];
+    const language = isSupportedLang(browserLang) ? browserLang : "en";
+    const copy = recovery[language];
+    return <main lang={language} className="design mx-auto max-w-lg p-6">
+      <p role="alert">{snapshot === "blocked" ? copy[0] : copy[1]}</p>
+      <button className="primary mt-4" onClick={() => location.reload()}>{copy[3]}</button>
+    </main>;
+  }
   if (state === null) return <Setup today={today} />;
 
-  const t = messages[state.lang];
+  if (waiting) {
+    return <main className="design p-6" aria-busy={!failed}>
+      {failed === state.lang && <LanguageRetry lang={failed} retry={() => retry(n => n + 1)} />}
+    </main>;
+  }
+  const t = getBundle(state.lang).messages;
 
 
   if (activeExercise) {
     return (
       <ExercisePlayer
+        key={state.lang}
         exercise={activeExercise}
+        approvedSafetyText={activeExercise.approvedSafetyText}
         lang={state.lang}
         today={today}
         t={t}

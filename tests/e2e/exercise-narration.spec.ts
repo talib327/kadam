@@ -55,6 +55,9 @@ test.describe("Phase 4 Exercise Companion Narration (isolated zero-credit)", () 
     await page.getByRole("button", { name: t.navExercise }).click();
     await page.locator('[data-section="demo-catalog"] .exercise-start-btn').first().click();
 
+    for (const name of [ex.speaker, ex.repeat, ex.next, ex.previous, ex.pause]) {
+      await expect(page.getByRole("button", {name, exact: true})).toBeDisabled();
+    }
     // Zero audio requested before Start
     expect(requestedAudio).toEqual([]);
 
