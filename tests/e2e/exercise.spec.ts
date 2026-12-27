@@ -89,6 +89,7 @@ test("developer simulated voice commands control the player in Hindi and Kannada
   await page.getByRole("button", { name: t.navExercise }).tap();
   await page.locator('[data-section="demo-catalog"] .exercise-start-btn').first().tap();
 
+  await page.getByRole("button", { name: ex.beginStep }).tap();
   await page.locator(".dev-voice summary").tap();
   await page.getByRole("button", { name: "अगला बताओ" }).tap();
   await expect(page.getByText(ex.stepOf(2, 3)).first()).toBeVisible();

@@ -1,8 +1,3 @@
-@layer theme, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../components";
-
 :root {
   --main: #234b36;
   --green: var(--main);
@@ -28,6 +23,15 @@ html.larger {
 }
 [lang="hi"] {
   font-family: var(--font-hi), var(--font-en), sans-serif;
+}
+[lang="bn"] {
+  font-family: var(--font-bn), var(--font-en), sans-serif;
+  line-height: 1.65;
+  letter-spacing: 0;
+}
+[lang="bn"] h1,
+[lang="bn"] .home-screen .top h1 {
+  letter-spacing: 0;
 }
 body {
   background: var(--bg);

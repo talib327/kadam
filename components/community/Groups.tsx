@@ -1,11 +1,10 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useState } from "react";
 import { Clock3, UsersRound, MapPin, Plus, Hourglass } from "lucide-react";
 import { formatTimeDisplay } from "@/lib/community/invitations";
-import { messages } from "@/messages";
-import { rooted } from "@/messages/rooted";
 import type { Lang } from "@/lib/types";
+import { GroupArt } from "../design/art";
 import { Sheet } from "../Movement";
 import styles from "./GroupsHome.module.css";
 import { Icon } from "../Icon";
@@ -16,8 +15,8 @@ type LocalGroups = { requests: string[]; created: Group[] };
 const key = "kadam.groups.v1";
 
 export function Groups({ lang, area }: { lang: Lang; area: string }) {
-  const t = messages[lang],
-    r = rooted[lang];
+  const t = getBundle(lang).messages,
+    r = getBundle(lang).rooted;
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<LocalGroups>({ requests: [], created: [] });
   useEffect(() => {
@@ -52,6 +51,7 @@ export function Groups({ lang, area }: { lang: Lang; area: string }) {
             const pending = data.requests.includes(id);
             return (
               <article key={a}>
+                <div className={styles.art}><GroupArt/></div>
                 <div className={styles.between}>
                   <h3>{t.activity[a]}</h3>
                   <span className={styles.meta}>
@@ -89,6 +89,7 @@ export function Groups({ lang, area }: { lang: Lang; area: string }) {
           })}
         {data.created.map((g, i) => (
           <article key={i} className={styles.created}>
+            <div className={styles.art}><GroupArt/></div>
             <h3>{g.name}</h3>
             <p><Icon name={g.activity} size={21} /> {t.activity[g.activity]}</p>
             <p>

@@ -1,4 +1,5 @@
 import { SarvamAIClient } from "sarvamai";
+import { getSarvamSttLocale, isVoiceLangSupported } from "@/lib/i18n/capabilities";
 import { getSarvamFeatureKey } from "@/lib/sarvam/config";
 import { ACTIVITIES, type Lang } from "@/lib/types";
 import {
@@ -7,13 +8,22 @@ import {
   validateVoiceResponse,
 } from "@/lib/voice/contract";
 
-const codes = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" } as const;
 const limits = { timeoutInSeconds: 5, maxRetries: 0 };
 
 const KEYTERMS: Record<Lang, string[]> = {
   en: ["walk", "walking", "yoga", "badminton", "table tennis", "cycling", "yesterday", "minutes", "streak", "group"],
   hi: ["टहलना", "योग", "बैडमिंटन", "टेबल टेनिस", "साइकिल", "कल", "मिनट", "समूह", "सीखना", "प्रगति"],
   kn: ["ನಡಿಗೆ", "ಯೋಗ", "ಬ್ಯಾಡ್ಮಿಂಟನ್", "ಟೇಬಲ್ ಟೆನಿಸ್", "ಸೈಕಲ್", "ನಿನ್ನೆ", "ನಿಮಿಷ", "ಗುಂಪು", "ಕಲಿಯಿರಿ", "ಪ್ರಗತಿ"],
+  // Draft Bengali keyterms (includes common English loanwords) — review with native speaker.
+  bn: ["হাঁটা", "হেঁটেছি", "যোগব্যায়াম", "যোগ", "ব্যাডমিন্টন", "টেবিল টেনিস", "সাইকেল", "গতকাল", "মিনিট", "দল", "গোষ্ঠী", "শিখুন", "walk", "yoga", "badminton"],
+  // Draft Phase 5B/5C keyterms — review with native speakers before live STT verification.
+  ta: ["நடை", "நடந்தேன்", "யோகா", "பூப்பந்து", "பேட்மிண்டன்", "டேபிள் டென்னிஸ்", "சைக்கிள்", "நேற்று", "நிமிடம்", "குழு", "கற்றுக்கொள்ள", "walk", "yoga", "badminton"],
+  te: ["నడక", "నడిచాను", "యోగా", "బ్యాడ్మింటన్", "టేబుల్ టెన్నిస్", "సైకిల్", "నిన్న", "నిమిషాలు", "గుంపు", "నేర్చుకోండి", "walk", "yoga", "badminton"],
+  mr: ["चालणे", "चाललो", "चालले", "योग", "बॅडमिंटन", "टेबल टेनिस", "सायकल", "काल", "मिनिटे", "गट", "शिका", "walk", "yoga", "badminton"],
+  gu: ["ચાલવું", "ચાલ્યો", "ચાલી", "યોગ", "બેડમિન્ટન", "ટેબલ ટેનિસ", "સાયકલ", "ગઈકાલે", "મિનિટ", "જૂથ", "શીખો", "walk", "yoga", "badminton"],
+  ml: ["നടത്തം", "നടന്നു", "യോഗ", "ബാഡ്മിന്റൺ", "ടേബിൾ ടെന്നിസ്", "സൈക്കിൾ", "ഇന്നലെ", "മിനിറ്റ്", "കൂട്ടായ്മ", "പഠിക്കുക", "walk", "yoga", "badminton"],
+  pa: ["ਸੈਰ", "ਤੁਰਿਆ", "ਤੁਰੀ", "ਯੋਗ", "ਬੈਡਮਿੰਟਨ", "ਟੇਬਲ ਟੈਨਿਸ", "ਸਾਈਕਲ", "ਕੱਲ੍ਹ", "ਮਿੰਟ", "ਸਮੂਹ", "ਸਿੱਖੋ", "walk", "yoga", "badminton"],
+  or: ["ଚାଲିବା", "ଚାଲିଲି", "ଯୋଗ", "ବ୍ୟାଡମିଣ୍ଟନ", "ଟେବୁଲ ଟେନିସ", "ସାଇକେଲ", "ଗତକାଲି", "ମିନିଟ", "ଦଳ", "ଶିଖନ୍ତୁ", "walk", "yoga", "badminton"],
 };
 
 const SYSTEM_PROMPT = [
@@ -32,6 +42,17 @@ const SYSTEM_PROMPT = [
   '"Is there a walking group near me?" -> {"intent":"find_group","entries":[],"activity":"walk","query":null}',
   '"How many days this week?" -> {"intent":"progress","entries":[],"activity":null,"query":"active_days_this_week"}',
   '"My knee hurts, what should I do?" -> {"intent":"health","entries":[],"activity":null,"query":null}',
+  '"আমি আজ ৩০ মিনিট হেঁটেছি।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"আমি ২০ মিনিট হেঁটেছি এবং ব্যাডমিন্টন খেলেছি।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":20},{"activity":"badminton","day":"today","minutes":null}],"activity":null,"query":null}',
+  '"হাঁটার কোনো দল আছে?" -> {"intent":"find_group","entries":[],"activity":"walk","query":null}',
+  '"আমার হাঁটুতে ব্যথা করছে।" -> {"intent":"health","entries":[],"activity":null,"query":null}',
+  '"நான் இன்று 30 நிமிடம் நடந்தேன்." -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"నేను నిన్న యోగా చేశాను." -> {"intent":"log","entries":[{"activity":"yoga","day":"yesterday","minutes":null}],"activity":null,"query":null}',
+  '"मी आज ३० मिनिटे चाललो." -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"હું આજે ૩૦ મિનિટ ચાલ્યો." -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"ഞാൻ ഇന്ന് 30 മിനിറ്റ് നടന്നു." -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"ਮੈਂ ਅੱਜ 30 ਮਿੰਟ ਸੈਰ ਕੀਤੀ।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"ମୁଁ ଆଜି ୩୦ ମିନିଟ ଚାଲିଲି।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
 ].join("\n");
 
 let day = "";
@@ -57,8 +78,9 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const lang = form?.get("lang") as Lang;
   const audio = form?.get("audio");
+  const sttLocale = typeof lang === "string" && isVoiceLangSupported(lang) ? getSarvamSttLocale(lang) : null;
   if (
-    !Object.hasOwn(codes, lang) ||
+    !sttLocale ||
     !(audio instanceof Blob) ||
     !audio.size ||
     audio.size > 2_000_000 ||
@@ -81,7 +103,7 @@ export async function POST(request: Request) {
   try {
     const file = audio.slice(0, audio.size, audio.type.split(";")[0]);
     const { transcript } = await client.speechToText.transcribe(
-      { file, model: "saaras:v4", language_code: codes[lang], keyterms: KEYTERMS[lang] },
+      { file, model: "saaras:v4", language_code: sttLocale as Parameters<typeof client.speechToText.transcribe>[0]["language_code"], keyterms: KEYTERMS[lang] },
       limits,
     );
     if (!transcript.trim()) {

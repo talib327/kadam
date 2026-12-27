@@ -1,3 +1,4 @@
+import { isNarrationLangSupported } from "@/lib/i18n/capabilities";
 import type { Lang } from "@/lib/types";
 import type { ExerciseItem } from "./types";
 
@@ -6,7 +7,6 @@ export const SAFETY_LINE_ID = "safety";
 export const COMPLETION_LINE_ID = "completion";
 
 const SAFE_SEGMENT_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
-const SUPPORTED_LANGS: readonly Lang[] = ["en", "hi", "kn"] as const;
 
 export type NarrationLineKind = "safety" | "step" | "completion";
 
@@ -30,7 +30,7 @@ export function isSafeAudioSegment(value: string): boolean {
 }
 
 export function isSupportedNarrationLang(value: string): value is Lang {
-  return (SUPPORTED_LANGS as readonly string[]).includes(value);
+  return isNarrationLangSupported(value);
 }
 
 /**
@@ -121,14 +121,16 @@ export function resolveStartNarrationQueue(
   safetyText?: Partial<Record<Lang, string>>,
 ): NarrationAsset[] {
   const queue: NarrationAsset[] = [];
-  if (exercise.reviewStatus === "approved" && safetyText?.[lang]?.trim()) {
+  if (exercise.reviewStatus === "approved") {
+    if (!safetyText?.[lang]?.trim()) return [];
     const safety = resolveNarrationAsset(exercise, SAFETY_LINE_ID, lang, { safetyText });
-    if (safety) queue.push(safety);
+    if (!safety) return [];
+    queue.push(safety);
   }
   const firstStep = exercise.steps[0];
   if (firstStep) {
     const stepAsset = resolveNarrationAsset(exercise, firstStep.id, lang, { safetyText });
     if (stepAsset) queue.push(stepAsset);
   }
-  return queue;
+  return queue.at(-1)?.kind === "step" ? queue : [];
 }

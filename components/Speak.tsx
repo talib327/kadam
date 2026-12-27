@@ -1,11 +1,15 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { BookOpen, House, Mic, RotateCcw, Square, UsersRound, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AppTab } from "./BottomNav";
 import { Sheet } from "./Movement";
 import { Icon } from "./Icon";
+import { Icon as DesignIcon } from "./design/art";
+import { designText } from "./design/ui";
 import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
+import { LANGUAGE_CAPABILITIES } from "@/lib/i18n/capabilities";
+import { formatNumber } from "@/lib/i18n/formatting";
 import { addDays } from "@/lib/streak";
 import { update } from "@/lib/store";
 import type { Activity, Lang, Log } from "@/lib/types";
@@ -24,8 +28,8 @@ import {
   type SilenceStopReason,
 } from "@/lib/voice/silenceDetector";
 import { fetchConfirmationAudio } from "@/lib/voice/speakClient";
-import { messages } from "@/messages";
-import { rooted } from "@/messages/rooted";
+
+
 
 type Phase = "idle" | "busy" | "listening" | "confirm" | "progress" | "health" | "failed";
 type FailureReason = "silence" | "unclear" | "mic_denied" | "rate_limited" | "unavailable" | "network";
@@ -40,8 +44,8 @@ type Props = {
 };
 
 export function Speak({ lang, today, logs, home, onNavigate }: Props) {
-  const t = messages[lang];
-  const r = rooted[lang];
+  const t = getBundle(lang).messages;
+  const r = getBundle(lang).rooted;
   const v = r.voice;
 
   const [phase, setPhase] = useState<Phase>("idle");
@@ -274,10 +278,13 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
       stopLocalSpeech();
       return;
     }
-    // Uses only on-device voices (zero network/API cost).
-    const voice = window.speechSynthesis
-      ?.getVoices()
-      .find((item) => item.localService && item.lang.startsWith(lang));
+    // Uses only on-device voices matching the active language locale (zero network/API cost).
+    const targetLocale = LANGUAGE_CAPABILITIES[lang].browserReadAloudLocale;
+    const voice = targetLocale
+      ? window.speechSynthesis
+          ?.getVoices()
+          .find((item) => item.localService && item.lang.toLowerCase().startsWith(targetLocale.slice(0, 2)))
+      : undefined;
     if (!voice) {
       setReadUnavailable(true);
       return;
@@ -496,7 +503,7 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
     setSaving(true);
     const at = Date.now();
     const toSave = deduplicateEntries(entries);
-    update((s) => ({
+    const saved = update((s) => ({
       logs: [
         ...s.logs,
         ...toSave.map((e, i) => ({
@@ -507,6 +514,11 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
         })),
       ],
     }));
+    if (!saved) {
+      savingRef.current = false;
+      setSaving(false);
+      return;
+    }
     // Stop confirmation audio immediately on Yes.
     cleanupAudioSession();
     // Keep dialog open briefly with disabled button so a rapid double-tap
@@ -560,9 +572,9 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
 
   return (
     <>
-      <button type="button" className="speak" onClick={record}>
-        <Mic aria-hidden />
-        <span>{r.speak}</span>
+      <button type="button" aria-label={r.speak} className="design voice-trigger fixed right-4 bottom-19 z-20 inline-flex min-h-13 items-center gap-2 rounded-full bg-green px-4 text-sm font-bold text-white shadow-[0_5px_18px_#1d3e3140] hover:bg-[#173b2a] sm:right-6 lg:bottom-6" onClick={record}>
+        <DesignIcon name="mic" size={19}/>
+        <span>{designText(lang).voiceHelp}</span>
       </button>
       {phase !== "idle" && (
         <Sheet closeLabel={t.back} title={dialogTitle} close={close}>
@@ -610,7 +622,7 @@ export function Speak({ lang, today, logs, home, onNavigate }: Props) {
                     <Icon name={e.activity} size={28} />
                     <span>
                       {t.activity[e.activity]} · {e.day === "today" ? t.today : r.yesterday}
-                      {e.minutes !== null ? ` · ${e.minutes} ${r.min}` : ""}
+                      {e.minutes !== null ? ` · ${formatNumber(e.minutes, lang)} ${r.min}` : ""}
                     </span>
                   </p>
                 ))}

@@ -25,7 +25,7 @@ export type GuideLine = {
   tone: GuideTone;
   drawingId: string;
   /** Expected static MP3 path per language under /public/audio/guides/. */
-  audioFile: Record<Lang, string>;
+  audioFile: Partial<Record<Lang, string>>;
   /** Pause added by the app after this line finishes playing (ms). */
   pauseAfterMs: number;
   isSafetyLine?: boolean;

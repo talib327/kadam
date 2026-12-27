@@ -93,7 +93,7 @@ export function CreateInvitation({
   };
 
   return (
-    <main className="screen has-nav">
+    <main className="screen has-nav invitation-flow">
       <button
         type="button"
         className="quiet"
@@ -107,6 +107,9 @@ export function CreateInvitation({
       </button>
 
       <p className="player-step-label">{c.stepOf(step + 1, 4)}</p>
+      <div className="invitation-progress" aria-hidden="true">
+        {[0, 1, 2, 3].map(index => <span key={index} data-complete={index <= step}/>)}
+      </div>
       <Heading>{initial ? c.editTitle : c.wizardTitle}</Heading>
 
       {step === 0 && (

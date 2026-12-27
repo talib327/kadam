@@ -49,5 +49,6 @@ export type ExerciseItem = {
   reviewStatus: ReviewStatus;
   reviewedBy?: string;
   reviewedAt?: string;
+  approvedSafetyText?: Partial<LocalizedText>;
   steps: ExerciseStep[];
 };

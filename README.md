@@ -4,13 +4,13 @@
 
 Kadam is an activity diary for older adults in India. A walk to the market counts. So does a game of badminton. Log either in one tap, see your week fill up and grow a virtual plant along the way.
 
-**8 plant stages** · **No API key needed for the diary**
+**11 interface languages** · **8 plant stages** · **No API key needed for the diary**
 
 [Try the walkthrough](#log-your-first-walk) · [Explore the app](#explore-the-app) · [Run locally](#run-locally)
 
 ## Log your first walk
 
-The screenshots and steps below show the [11-language redesign](https://github.com/talib327/kadam/tree/talib-figma-redesign). The version on `main` supports English, Hindi and Kannada.
+Choose English, Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Gujarati, Malayalam, Punjabi or Odia. You can switch languages later without losing your diary.
 
 ![Three mobile screens connected by arrows. Choose a language, tap Log beside Walking, then visit My plant.](docs/readme/first-walk.png)
 
@@ -39,7 +39,11 @@ The diary stays in this browser on this device. Clearing site data removes it.
 
 With voice enabled, **Saaras v4** transcribes the recording and **Sarvam 105B** identifies the activity, date and duration. Kadam asks you to confirm before saving. **Bulbul v3** can read back the entry and play welcome messages.
 
-Voice tests use simulated responses. Live announcement translation with **Mayura** is disabled on this branch.
+The voice tests use simulated responses. Live speech quality across all 11 languages and native-speaker review remain pending. Group announcements use demo translations. The **Mayura** adapter awaits a shared backend with membership checks.
+
+## Verification
+
+The redesign passed TypeScript checks, a production build, **294 unit tests and 84 browser tests** in an isolated local run. The [language tests](tests/e2e/phase5bc-multilingual.spec.ts) checked switching languages and Home screen overflow at 320, 360, 390 and 430 pixels. The browser tests used desktop Chrome with mobile viewport sizes.
 
 ## Run locally
 

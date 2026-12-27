@@ -59,6 +59,9 @@ export function ExercisePlayer({
   const [decision, setDecision] = useState<"pending" | "logged" | "demo" | "declined" | "duplicate">("pending");
   const ex = t.exercise;
 
+  // INSTRUCTION is also used between steps, so it cannot identify first launch.
+  const [stage, setStage] = useState<"preview" | "intro" | "ready">("preview");
+  const canInstruct = stage === "ready";
   const queueRef = useRef<NarrationAsset[]>([]);
   const playerRef = useRef<ExerciseAudioPlayer | null>(null);
   const activeStepRef = useRef<number>(0);
@@ -72,12 +75,20 @@ export function ExercisePlayer({
     const player = new ExerciseAudioPlayer({
       createAudio,
       callbacks: {
-        onStatus: (next) => setNarrationStatus(next),
+        onStatus: (next) => {
+          setNarrationStatus(next);
+          if (queueRef.current.length && (next === "unavailable" || next === "autoplay_blocked")) {
+            // Keep failed safety playback retryable without unlocking the first step.
+            queueRef.current = [];
+            setStage("preview");
+          }
+        },
         onEnded: () => {
           // Advance only through an explicit start queue (e.g. approved safety -> step 0).
           // Audio ending NEVER auto-advances exercise steps or logs activity.
           const next = queueRef.current.shift();
           if (next) {
+            setStage("ready");
             void player.play(next.src, 0);
           }
         },
@@ -102,6 +113,7 @@ export function ExercisePlayer({
   useEffect(() => {
     queueRef.current = [];
     playerRef.current?.stopAndReset();
+    setStage("preview");
     dispatch({ type: "START", exercise });
     setDecision("pending");
     setVoiceMessage("");
@@ -129,12 +141,12 @@ export function ExercisePlayer({
 
   // Single guarded timer: only ticks while ACTIVE, always cleaned up on state change/unmount.
   useEffect(() => {
-    if (state.status !== "ACTIVE") return;
+    if (!canInstruct || state.status !== "ACTIVE") return;
     const id = window.setInterval(() => {
       dispatch({ type: "TICK" });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [state.status]);
+  }, [state.status, canInstruct]);
 
   const currentExercise = state.exercise ?? exercise;
   const step = currentExercise.steps[state.stepIndex] ?? currentExercise.steps[0];
@@ -148,7 +160,7 @@ export function ExercisePlayer({
 
   async function playStepNarration(stepIndex: number) {
     const targetStep = currentExercise.steps[stepIndex];
-    if (!targetStep || !playerRef.current) return;
+    if (!canInstruct || !targetStep || !playerRef.current) return;
     stopAllAppAudio(audioOwnerRef.current);
     queueRef.current = [];
     const asset = resolveNarrationAsset(currentExercise, targetStep.id, lang, {
@@ -165,6 +177,12 @@ export function ExercisePlayer({
     if (!playerRef.current) return;
     stopAllAppAudio(audioOwnerRef.current);
     const queue = resolveStartNarrationQueue(currentExercise, lang, approvedSafetyText);
+    if (currentExercise.reviewStatus === "approved" && !queue.length) {
+      setNarrationStatus("unavailable");
+      return;
+    }
+    setStage(queue[0]?.kind === "safety" ? "intro" : "ready");
+    dispatch({ type: "BEGIN_STEP" });
     const [first, ...rest] = queue;
     queueRef.current = rest;
     if (!first) {
@@ -175,6 +193,7 @@ export function ExercisePlayer({
   }
 
   async function handleSpeak() {
+    if (!canInstruct) return;
     if (state.status === "PAUSED") {
       await playerRef.current?.repeat(true);
       return;
@@ -187,22 +206,22 @@ export function ExercisePlayer({
   }
 
   function handleBeginStep() {
-    dispatch({ type: "BEGIN_STEP" });
-    if (state.stepIndex === 0) {
+    if (stage === "preview") {
       void startSessionNarration();
-    } else {
+    } else if (canInstruct) {
+      dispatch({ type: "BEGIN_STEP" });
       void playStepNarration(state.stepIndex);
     }
   }
 
   function handlePauseToggle() {
+    if (stage === "preview") return;
     if (state.status === "PAUSED") {
       dispatch({ type: "RESUME" });
       void playerRef.current?.resume();
     } else if (state.status === "STARTING" || state.status === "INSTRUCTION") {
       handleBeginStep();
     } else {
-      queueRef.current = [];
       playerRef.current?.pause();
       voiceService.stopSpeaking();
       dispatch({ type: "PAUSE" });
@@ -210,12 +229,14 @@ export function ExercisePlayer({
   }
 
   function handleRepeat() {
+    if (!canInstruct) return;
     const stayPaused = state.status === "PAUSED";
     dispatch({ type: "REPEAT" });
     void playerRef.current?.repeat(stayPaused);
   }
 
   function handleNext() {
+    if (!canInstruct) return;
     stopNarration();
     const nextIdx = activeStepRef.current + 1;
     dispatch({ type: "NEXT" });
@@ -226,6 +247,7 @@ export function ExercisePlayer({
   }
 
   function handlePrev() {
+    if (!canInstruct) return;
     stopNarration();
     const prevIdx = Math.max(0, activeStepRef.current - 1);
     dispatch({ type: "PREVIOUS" });
@@ -250,6 +272,7 @@ export function ExercisePlayer({
         setVoiceMessage(ex.mockCommandUnknown(phrase));
         return;
       }
+      if (stage === "preview" && result.intent !== "STOP" && result.intent !== "HELP") return;
       setVoiceMessage(ex.mockCommandHeard(phrase, result.intent));
       switch (result.intent) {
         case "NEXT":
@@ -262,7 +285,6 @@ export function ExercisePlayer({
           handleRepeat();
           break;
         case "PAUSE":
-          queueRef.current = [];
           playerRef.current?.pause();
           voiceService.stopSpeaking();
           dispatch({ type: "PAUSE" });
@@ -296,11 +318,12 @@ export function ExercisePlayer({
     const outcome: { reason: "logged" | "demo" | "declined" | "already_logged" | "duplicate" } = {
       reason: "demo",
     };
-    update((s) => {
+    const saved = update((s) => {
       const res = applyConfirmedExerciseLog(s.logs, currentExercise, today, true, state.completionLogged);
       outcome.reason = res.reason;
       return { logs: res.logs };
     });
+    if (!saved) return;
     dispatch({ type: "MARK_LOGGED" });
     setDecision(outcome.reason === "already_logged" ? "duplicate" : outcome.reason);
   }
@@ -397,7 +420,7 @@ export function ExercisePlayer({
           </div>
         ) : null}
 
-        {(state.status === "STARTING" || state.status === "INSTRUCTION") && (
+        {(stage === "preview" || state.status === "STARTING" || state.status === "INSTRUCTION") && (
           <button
             type="button"
             className="primary begin-step-btn"
@@ -434,6 +457,8 @@ export function ExercisePlayer({
         lang={lang}
         t={t}
         status={state.status}
+        started={stage !== "preview"}
+        canInstruct={canInstruct}
         canPrev={state.stepIndex > 0}
         slower={state.slower}
         onSpeak={() => void handleSpeak()}

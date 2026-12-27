@@ -33,7 +33,7 @@ type Props = {
   onCancelInvite: (inv: Invitation) => void;
   onBlock: (organiserId: string) => void;
   onReport: (invitationId: string, reason: string) => void;
-  onConfirmComplete: (inv: Invitation) => "logged" | "duplicate";
+  onConfirmComplete: (inv: Invitation) => "logged" | "duplicate" | null;
 };
 
 export function InvitationDetails({
@@ -85,11 +85,12 @@ export function InvitationDetails({
 
   function handleCompleteClick() {
     const outcome = onConfirmComplete(invitation);
+    if (!outcome) return;
     setFeedback(outcome === "logged" ? c.completeDone : c.completeDuplicate);
   }
 
   return (
-    <main className="screen has-nav">
+    <main className="screen has-nav invitation-flow">
       <button type="button" className="quiet" onClick={onBack}>
         {t.back}
       </button>

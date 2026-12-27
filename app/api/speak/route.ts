@@ -1,3 +1,4 @@
+import { getSarvamTtsLocale } from "@/lib/i18n/capabilities";
 import { getSarvamFeatureKey } from "@/lib/sarvam/config";
 import type { Lang } from "@/lib/types";
 import {
@@ -6,12 +7,6 @@ import {
   MAX_SPEAK_BODY_BYTES,
   validateSpeakRequest,
 } from "@/lib/voice/confirmation";
-
-const LANG_CODES: Record<Lang, string> = {
-  en: "en-IN",
-  hi: "hi-IN",
-  kn: "kn-IN",
-};
 
 // Conservative temporary process-wide cap until authenticated per-user quotas exist.
 const DAILY_SPEAK_LIMIT = 30;
@@ -33,13 +28,15 @@ function isValidWav(wav: Uint8Array): boolean {
 }
 
 async function synthesize(text: string, lang: Lang, key: string): Promise<Uint8Array<ArrayBuffer>> {
+  const langCode = getSarvamTtsLocale(lang);
+  if (!langCode) throw new Error("Unsupported language");
   const response = await fetch("https://api.sarvam.ai/text-to-speech", {
     method: "POST",
     headers: { "api-subscription-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "bulbul:v3",
       speaker: "shubh",
-      language_code: LANG_CODES[lang],
+      language_code: langCode,
       text,
       output_audio_codec: "wav",
     }),

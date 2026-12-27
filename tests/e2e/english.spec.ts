@@ -52,6 +52,9 @@ test("English community, exercise content and simulated commands work", async ({
   await expect(page.getByText("Step 1 of 3", { exact: true }).first()).toBeVisible();
   await page.locator(".dev-voice summary").click();
   await page.getByRole("button", { name: "Next step", exact: true }).click();
+  await expect(page.getByText("Step 1 of 3", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: messages.en.exercise.beginStep }).click();
+  await page.getByRole("button", { name: "Next step", exact: true }).click();
   await expect(page.getByText("Step 2 of 3", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Stop session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You stopped the session", exact: true })).toBeVisible();

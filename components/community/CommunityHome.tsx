@@ -1,5 +1,5 @@
 "use client";
-
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useRef, useState } from "react";
 import {
   filterDiscoveryInvitations,
@@ -16,6 +16,7 @@ import type { Messages } from "@/messages";
 import { Groups } from "./Groups";
 import { Info } from "lucide-react";
 import styles from "./GroupsHome.module.css";
+import { BackToToday } from "../design/ui";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { CreateInvitation } from "./CreateInvitation";
@@ -31,6 +32,7 @@ type Props = {
   t: Messages;
   repository?: CommunityRepository;
   initialActivityFilter?: Activity | "all";
+  home?: () => void;
   filterKey?: number;
 };
 
@@ -44,6 +46,7 @@ export function CommunityHome({
   repository = defaultCommunityRepository,
   initialActivityFilter = "all",
   filterKey = 0,
+  home,
 }: Props) {
   const c = t.community;
   const [community, setCommunity] = useState<CommunityState | null>(null);
@@ -155,13 +158,14 @@ export function CommunityHome({
     showToast(copied ? c.copiedMsg : msg);
   }
 
-  function handleConfirmComplete(inv: Invitation): "logged" | "duplicate" {
+  function handleConfirmComplete(inv: Invitation): "logged" | "duplicate" | null {
     let outcome: "logged" | "duplicate" = "logged";
-    update((s) => {
+    const saved = update((s) => {
       const updated = addLog(s.logs, inv.activity, inv.date, today);
       if (updated === s.logs) outcome = "duplicate";
       return { logs: updated };
     });
+    if (!saved) return null;
     setCommunity(repository.markCompleted(inv.id, LOCAL_USER_ID, today));
     return outcome;
   }
@@ -205,12 +209,16 @@ export function CommunityHome({
 
   return (
     <main data-groups-home className={`screen has-nav ${styles.screen}`}>
-      <Heading>{t.navCommunity}</Heading>
+      <div className="design flex flex-wrap items-center justify-between gap-2">
+        <Heading>{t.navCommunity}</Heading>
+        {home && <BackToToday lang={lang} home={home}/>}
+      </div>
       <LocalitySelector
         value={community.selectedLocality}
         t={t}
         onChange={(loc) => setCommunity(repository.setLocality(loc, today))}
       />
+      <h2 className={styles.groupTitle}>{getBundle(lang).rooted.together}</h2>
       <Groups lang={lang} area={community.selectedLocality} />
       <header ref={invitationsHeading} className={styles.invitationHeading}>
         <h2>{c.title}</h2>
@@ -301,6 +309,12 @@ export function CommunityHome({
             </select>
           </div>
 
+          {activityFilter !== "all" && (
+            <button className={styles.activeFilter} aria-pressed="true" aria-label={t.activity[activityFilter]}
+              title={c.allActivities} onClick={() => setActivityFilter("all")}>
+              {t.activity[activityFilter]} <span aria-hidden>×</span>
+            </button>
+          )}
           {discovered.length === 0 ? (
             <section className="empty-state">
               <Icon name="group" size={44} />

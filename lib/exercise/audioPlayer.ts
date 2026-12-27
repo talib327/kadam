@@ -159,15 +159,16 @@ export class ExerciseAudioPlayer {
       }
     };
 
+    // A resume invalidates the previous play promise but keeps the same element.
     el.onended = () => {
-      if (token !== this.loadToken || this.audio !== el) return;
+      if (this.audio !== el || this.status === "paused" || this.status === "ended") return;
       this.savedTime = 0;
       this.emitStatus("ended");
       this.callbacks.onEnded?.(src);
     };
 
     el.onerror = () => {
-      if (token !== this.loadToken || this.audio !== el) return;
+      if (this.audio !== el) return;
       this.detachAudio();
       this.emitStatus("unavailable");
     };

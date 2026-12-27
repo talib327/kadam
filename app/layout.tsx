@@ -1,14 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Devanagari, Noto_Sans_Kannada } from "next/font/google";
-import "./globals.css";
-import "./modern.css";
-import "./rooted.css";
-import "./today.css";
-import { Footprints } from "lucide-react";
-const inter = Inter({subsets:["latin"], variable:"--font-en"});
+import localFont from "next/font/local";
+import "./design.css";
 
-const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari", "latin"], variable: "--font-hi" });
-const kannada = Noto_Sans_Kannada({ subsets: ["kannada"], variable: "--font-kn" });
+// Request fonts only when the active screen uses their glyphs.
+const sans = localFont({
+  preload: false,
+  src: "./fonts/dmsans.woff2", variable: "--font-en", weight: "100 1000", display: "swap",
+});
+const display = localFont({
+  preload: false,
+  src: "./fonts/fraunces.woff2", variable: "--font-title", weight: "100 900", display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
+
+// Only fetch a script font when the current page contains its characters.
+const devanagari = localFont({
+  src: "./fonts/notosansdevanagari.woff2", variable: "--font-hi", weight: "100 900",
+  preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0900-097F, U+A8E0-A8FF" }],
+});
+const kannada = localFont({
+  src: "./fonts/notosanskannada.woff2", variable: "--font-kn", weight: "100 900",
+  preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0C80-0CFF" }],
+});
+const bengali = localFont({
+  src: "./fonts/notosansbengali.woff2", variable: "--font-bengali", weight: "100 900",
+  preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0980-09FF" }],
+});
 
 export const metadata: Metadata = {
   title: "Kadam",
@@ -20,20 +40,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#234B36",
+  themeColor: "#24513B",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi" className={`${devanagari.variable} ${kannada.variable} ${inter.variable}`}>
+    <html lang="hi" className={`${devanagari.variable} ${kannada.variable} ${bengali.variable} ${sans.variable} ${display.variable}`}>
       <body>
-        <header className="site-header">
-          <div className="site-header-inner">
-            <a className="site-brand" href="/" aria-label="Kadam">
-              <Footprints size={30} aria-hidden/><span>Kadam</span>
-            </a>
-          </div>
-        </header>
         {children}
       </body>
     </html>
