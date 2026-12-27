@@ -57,7 +57,7 @@ it("rejects arbitrary inputs and fails closed without credentials", async () => 
   expect(upstream).not.toHaveBeenCalled();
 });
 
-it.each(["hi", "kn", "en"])("uses the Bulbul contract once per %s greeting", async lang => {
+it.each(["hi", "kn", "en", "bn"])("uses the Bulbul contract once per %s greeting", async lang => {
   const { POST } = await import("../../app/api/welcome/route");
   const wav = Buffer.from("RIFF0000WAVE" + "0".repeat(50));
   upstream.mockImplementation(() => Response.json({ audios: [wav.toString("base64")] }));

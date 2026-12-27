@@ -1,3 +1,4 @@
+import { REQUIRED_NARRATION_MANIFEST_LANGS } from "@/lib/i18n/capabilities";
 import type { Lang } from "@/lib/types";
 import type { BulbulVoiceSettings, GuideTone } from "./guideTypes";
 import { containsEmotionTag, isValidGuideTone, toneToBulbulSettings } from "./tone";
@@ -9,7 +10,8 @@ export const GUIDE_TTS_MODEL = "bulbul:v4-flash" as const;
 export type ManifestLineInput = {
   lineId: string;
   tone: string;
-  text: Record<Lang, string>;
+  /** Keep optional for languages whose narration assets are not yet required (e.g. bn). */
+  text: Partial<Record<Lang, string>>;
 };
 
 export type ApprovedExerciseScriptInput = {
@@ -41,7 +43,7 @@ export type ManifestBuildResult =
   | { ok: true; entries: NarrationManifestEntry[] }
   | { ok: false; errors: string[] };
 
-const REQUIRED_LANGS: readonly Lang[] = ["en", "hi", "kn"] as const;
+const REQUIRED_LANGS = REQUIRED_NARRATION_MANIFEST_LANGS;
 
 /**
  * Dry-run manifest builder & validator for future offline Bulbul v4-flash audio generation.
@@ -90,7 +92,7 @@ export function buildNarrationManifest(
     for (const lang of REQUIRED_LANGS) {
       const candidate = input.lines.map((line) => ({
         tone: line.tone,
-        text: line.text[lang],
+        text: line.text[lang] ?? "",
       }));
       const res = validateGuideScript(input.englishSourceLines, candidate, lang);
       if (!res.valid) {
@@ -118,7 +120,7 @@ export function buildNarrationManifest(
         exerciseId: input.exerciseId,
         lineId: line.lineId,
         lang,
-        text: line.text[lang].trim(),
+        text: (line.text[lang] ?? "").trim(),
         tone,
         model: GUIDE_TTS_MODEL,
         settings,

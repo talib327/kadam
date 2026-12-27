@@ -1,4 +1,5 @@
-export type Lang = "hi" | "kn" | "en";
+export type { Lang } from "./i18n/languages";
+import type { Lang } from "./i18n/languages";
 
 export const ACTIVITIES = ["walk", "yoga", "badminton", "table_tennis", "cycling", "other"] as const;
 export type Activity = (typeof ACTIVITIES)[number];

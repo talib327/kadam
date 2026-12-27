@@ -1,4 +1,5 @@
 import { SarvamAIClient } from "sarvamai";
+import { getSarvamSttLocale, isVoiceLangSupported } from "@/lib/i18n/capabilities";
 import { getSarvamFeatureKey } from "@/lib/sarvam/config";
 import { ACTIVITIES, type Lang } from "@/lib/types";
 import {
@@ -7,13 +8,14 @@ import {
   validateVoiceResponse,
 } from "@/lib/voice/contract";
 
-const codes = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" } as const;
 const limits = { timeoutInSeconds: 5, maxRetries: 0 };
 
 const KEYTERMS: Record<Lang, string[]> = {
   en: ["walk", "walking", "yoga", "badminton", "table tennis", "cycling", "yesterday", "minutes", "streak", "group"],
   hi: ["टहलना", "योग", "बैडमिंटन", "टेबल टेनिस", "साइकिल", "कल", "मिनट", "समूह", "सीखना", "प्रगति"],
   kn: ["ನಡಿಗೆ", "ಯೋಗ", "ಬ್ಯಾಡ್ಮಿಂಟನ್", "ಟೇಬಲ್ ಟೆನಿಸ್", "ಸೈಕಲ್", "ನಿನ್ನೆ", "ನಿಮಿಷ", "ಗುಂಪು", "ಕಲಿಯಿರಿ", "ಪ್ರಗತಿ"],
+  // Draft Bengali keyterms (includes common English loanwords) — review with native speaker.
+  bn: ["হাঁটা", "হেঁটেছি", "যোগব্যায়াম", "যোগ", "ব্যাডমিন্টন", "টেবিল টেনিস", "সাইকেল", "গতকাল", "মিনিট", "দল", "গোষ্ঠী", "শিখুন", "walk", "yoga", "badminton"],
 };
 
 const SYSTEM_PROMPT = [
@@ -32,6 +34,10 @@ const SYSTEM_PROMPT = [
   '"Is there a walking group near me?" -> {"intent":"find_group","entries":[],"activity":"walk","query":null}',
   '"How many days this week?" -> {"intent":"progress","entries":[],"activity":null,"query":"active_days_this_week"}',
   '"My knee hurts, what should I do?" -> {"intent":"health","entries":[],"activity":null,"query":null}',
+  '"আমি আজ ৩০ মিনিট হেঁটেছি।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":30}],"activity":null,"query":null}',
+  '"আমি ২০ মিনিট হেঁটেছি এবং ব্যাডমিন্টন খেলেছি।" -> {"intent":"log","entries":[{"activity":"walk","day":"today","minutes":20},{"activity":"badminton","day":"today","minutes":null}],"activity":null,"query":null}',
+  '"হাঁটার কোনো দল আছে?" -> {"intent":"find_group","entries":[],"activity":"walk","query":null}',
+  '"আমার হাঁটুতে ব্যথা করছে।" -> {"intent":"health","entries":[],"activity":null,"query":null}',
 ].join("\n");
 
 let day = "";
@@ -57,8 +63,9 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const lang = form?.get("lang") as Lang;
   const audio = form?.get("audio");
+  const sttLocale = typeof lang === "string" && isVoiceLangSupported(lang) ? getSarvamSttLocale(lang) : null;
   if (
-    !Object.hasOwn(codes, lang) ||
+    !sttLocale ||
     !(audio instanceof Blob) ||
     !audio.size ||
     audio.size > 2_000_000 ||
@@ -81,7 +88,7 @@ export async function POST(request: Request) {
   try {
     const file = audio.slice(0, audio.size, audio.type.split(";")[0]);
     const { transcript } = await client.speechToText.transcribe(
-      { file, model: "saaras:v4", language_code: codes[lang], keyterms: KEYTERMS[lang] },
+      { file, model: "saaras:v4", language_code: sttLocale as Parameters<typeof client.speechToText.transcribe>[0]["language_code"], keyterms: KEYTERMS[lang] },
       limits,
     );
     if (!transcript.trim()) {

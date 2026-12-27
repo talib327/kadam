@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { SETUP_LANG_ORDER } from "@/lib/i18n/languages";
 import { update } from "@/lib/store";
 import type { Lang, State } from "@/lib/types";
 import { languageNames, messages } from "@/messages";
 import { ActivityPicker } from "./ActivityPicker";
+import { copy, panel, primary, field, link } from "./design/ui";
 import { Heading } from "./Heading";
 
 type Props = { state: State; today: string; onClose: () => void };
@@ -34,9 +36,13 @@ export function Settings({ state, onClose }: Props) {
   }
 
   return (
-    <main>
+    <main className="design">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <Heading className="font-display text-4xl font-semibold tracking-[-.035em] sm:text-5xl">{t.settings}</Heading>
+        <button className={link} onClick={onClose}>{t.back}</button>
+      </div>
       <form
-        className="screen settings-screen"
+        className={panel+" grid max-w-xl gap-4 p-6 sm:p-8"}
         lang={lang}
         noValidate
         onSubmit={(e) => {
@@ -44,30 +50,28 @@ export function Settings({ state, onClose }: Props) {
           submit();
         }}
       >
-        <button type="button" className="quiet" onClick={onClose}>
-          {t.back}
-        </button>
-        <Heading>{t.settings}</Heading>
+        <h2 className="font-display text-2xl">{copy(lang)("Your profile","आपकी प्रोफ़ाइल","ನಿಮ್ಮ ಪ್ರೊಫೈಲ್","আপনার প্রোফাইল")}</h2>
 
-        <h2 id="language">{t.language}</h2>
-        <div className="grid" role="group" aria-labelledby="language">
-          {(["hi", "kn", "en"] as const).map((l) => (
-            <button key={l} type="button" lang={l} className="choice" aria-pressed={lang === l} onClick={() => setLang(l)}>
+        <h2 id="language" className="font-bold">{t.language}</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-labelledby="language">
+          {SETUP_LANG_ORDER.map((l) => (
+            <button key={l} type="button" lang={l} className="min-h-11 rounded-xl border border-line px-2 text-sm font-semibold aria-pressed:border-green aria-pressed:bg-[#edf3e3]" aria-pressed={lang === l} onClick={() => setLang(l)}>
               {languageNames[l]}
             </button>
           ))}
         </div>
 
-        <label className="welcome-setting">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={voiceGreeting}
             onChange={(event) => setVoiceGreeting(event.target.checked)} />
           {t.welcome.setting}
         </label>
 
-        <h2>
+        <h2 className="font-bold">
           <label htmlFor="name">{t.name}</label>
         </h2>
         <input
+          className={field}
           id="name"
           name="name"
           autoComplete="given-name"
@@ -76,13 +80,13 @@ export function Settings({ state, onClose }: Props) {
           onChange={(e) => setName(e.target.value)}
         />
 
-        <h2>{t.activitiesTitle}</h2>
+        <h2 className="font-bold">{t.activitiesTitle}</h2>
         <ActivityPicker t={t} selected={activities} onChange={setActivities} />
 
-        <p className="error" role="status">
+        <p className="text-red-800 empty:hidden" role="status">
           {error}
         </p>
-        <button className="primary">{t.save}</button>
+        <button className={primary}>{t.save}</button>
       </form>
     </main>
   );

@@ -1,13 +1,9 @@
 import { SarvamAIClient } from "sarvamai";
+import { getMayuraProviderCode } from "@/lib/i18n/capabilities";
 import { getSarvamFeatureKey } from "@/lib/sarvam/config";
 import type { Lang } from "@/lib/types";
 import { ANNOUNCEMENT_MAX_CHARS, type AnnouncementTranslator, type TranslationResult } from "./types";
 import { isSupportedTranslationDirection, validateTranslatedOutput } from "./validation";
-
-const SARVAM_LANG_CODES: Record<"hi" | "kn", "hi-IN" | "kn-IN"> = {
-  hi: "hi-IN",
-  kn: "kn-IN",
-};
 
 /**
  * Server-only Sarvam Mayura v1 translation adapter.
@@ -46,13 +42,19 @@ export class MayuraAnnouncementTranslator implements AnnouncementTranslator {
       return { ok: false, reason: "unsupported_direction" };
     }
 
+    const sourceCode = getMayuraProviderCode(input.sourceLanguage);
+    const targetCode = getMayuraProviderCode(input.targetLanguage);
+    if (!sourceCode || !targetCode) {
+      return { ok: false, reason: "unsupported_direction" };
+    }
+
     const client = new SarvamAIClient({ apiSubscriptionKey: key });
     try {
       const response = await client.text.translate(
         {
           input: text,
-          source_language_code: SARVAM_LANG_CODES[input.sourceLanguage as "hi" | "kn"],
-          target_language_code: SARVAM_LANG_CODES[input.targetLanguage as "hi" | "kn"],
+          source_language_code: sourceCode,
+          target_language_code: targetCode,
           model: "mayura:v1",
           mode: "formal",
           numerals_format: "international",

@@ -1,3 +1,4 @@
+import { isNarrationLangSupported } from "@/lib/i18n/capabilities";
 import type { Lang } from "@/lib/types";
 import type { ExerciseItem } from "./types";
 
@@ -6,7 +7,6 @@ export const SAFETY_LINE_ID = "safety";
 export const COMPLETION_LINE_ID = "completion";
 
 const SAFE_SEGMENT_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
-const SUPPORTED_LANGS: readonly Lang[] = ["en", "hi", "kn"] as const;
 
 export type NarrationLineKind = "safety" | "step" | "completion";
 
@@ -30,7 +30,7 @@ export function isSafeAudioSegment(value: string): boolean {
 }
 
 export function isSupportedNarrationLang(value: string): value is Lang {
-  return (SUPPORTED_LANGS as readonly string[]).includes(value);
+  return isNarrationLangSupported(value);
 }
 
 /**

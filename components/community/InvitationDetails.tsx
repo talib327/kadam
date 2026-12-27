@@ -89,7 +89,7 @@ export function InvitationDetails({
   }
 
   return (
-    <main className="screen has-nav">
+    <main className="screen has-nav invitation-flow">
       <button type="button" className="quiet" onClick={onBack}>
         {t.back}
       </button>

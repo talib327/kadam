@@ -6,8 +6,9 @@ import type { PlantStageId } from "@/lib/garden/types";
 import type { Log } from "@/lib/types";
 import type { Messages } from "@/messages";
 import { Icon } from "@/components/Icon";
-import { GardenScene } from "./GardenScene";
-import { TodayPlant } from "./TodayPlant";
+import { PlantArt, Icon as Glyph } from "../design/art";
+import { link, copy } from "../design/ui";
+import type { Lang } from "@/lib/types";
 import { plantViewBox } from "./PlantGrowth";
 import { WateringAnimation } from "./WateringAnimation";
 
@@ -17,6 +18,8 @@ export type PlantFeedback =
   | null;
 
 type Props = {
+  visit: () => void;
+  lang: Lang;
   logs: Log[];
   today: string;
   plantName?: string;
@@ -30,7 +33,7 @@ const WATER_ANIMATION_MS = 2200;
 const CELEBRATE_ANIMATION_MS = 2600;
 
 export function VirtualPlant({
-  logs,
+  logs, visit, lang,
   today,
   plantName,
   t,
@@ -90,12 +93,15 @@ export function VirtualPlant({
   }
 
   return (
-    <section className="plant-card" aria-labelledby="plant-name-heading">
-      <div className="plant-heading sr-only"><span className="plant-eyebrow">{stageName}</span><h2 id="plant-name-heading">{displayName}</h2></div>
-      <div className="garden-frame">
-        <GardenScene stage={progress.stage.id} watering={isWatering} celebrating={isCelebrating}>
-          <TodayPlant stage={progress.stage.id} />
-        </GardenScene>
+    <section data-plant-stage={progress.stage.id} className="plant-card relative isolate min-h-[182px] overflow-hidden rounded-[23px] border border-black/5 bg-[#edf3e3] p-5 sm:p-6" aria-labelledby="plant-name-heading">
+      <div className="max-w-[67%]">
+        <p className="plant-eyebrow mb-1 text-xs font-bold tracking-[.1em] text-muted uppercase">{stageName}</p>
+        <h2 className="font-display text-2xl leading-tight font-semibold" id="plant-name-heading">{displayName}</h2>
+        <p className="mt-1 text-sm text-muted">{copy(lang)("A little greener with every day you move.","आपकी हर गतिविधि से थोड़ा और हरा।","ನೀವು ಚಲಿಸುವ ಪ್ರತಿ ದಿನವೂ ಇನ್ನಷ್ಟು ಹಸಿರು.","প্রতিদিন নড়াচড়ায় আরও একটু সবুজ।")}</p>
+        <button className={link+" after:absolute after:inset-0"} onClick={visit}>{copy(lang)("Visit my plant","मेरा पौधा देखें","ನನ್ನ ಗಿಡ ನೋಡಿ","আমার গাছ দেখুন")}<Glyph name="arrow" size={16}/></button>
+      </div>
+      <div className="garden-frame pointer-events-none absolute inset-y-0 -right-4 -z-10 w-[47%]">
+        <div className={"garden-scene h-full "+(isWatering ? "is-watering " : "")+(isCelebrating ? "is-celebrating" : "")}><PlantArt stage={progress.stage.order}/></div>
         <WateringAnimation key={wateringKey} active={isWatering} isTree={isTree} viewBox={plantViewBox(progress.stage.id)} />
       </div>
 

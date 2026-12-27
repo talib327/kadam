@@ -21,6 +21,8 @@ import {
   type AnnouncementTranslator,
   type MembershipRole,
 } from "@/lib/announcements/types";
+import { formatDateTimeIST } from "@/lib/i18n/formatting";
+import { SELECTOR_LANG_ORDER } from "@/lib/i18n/languages";
 import type { Lang } from "@/lib/types";
 import { languageNames } from "@/messages";
 import { rooted } from "@/messages/rooted";
@@ -138,17 +140,7 @@ export function AnnouncementsSection({
   }
 
   function formatTimestamp(iso: string): string {
-    try {
-      return new Date(iso).toLocaleString(`${lang}-IN`, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Kolkata",
-      });
-    } catch {
-      return iso;
-    }
+    return formatDateTimeIST(iso, lang);
   }
 
   return (
@@ -194,7 +186,7 @@ export function AnnouncementsSection({
                     value={sourceLang}
                     onChange={(e) => setSourceLang(e.target.value as Lang)}
                   >
-                    {(["hi", "kn", "en"] as const).map((code) => (
+                    {SELECTOR_LANG_ORDER.map((code) => (
                       <option key={code} value={code}>
                         {languageNames[code]}
                       </option>

@@ -39,41 +39,49 @@ const COMMAND_PATTERNS: Record<VoiceIntent, Record<Lang, readonly string[]>> = {
     hi: ["अगला बताओ", "अगला", "आगे", "आगे बढ़ो", "next"],
     kn: ["ಮುಂದೆ", "ಮುಂದಿನದು", "ಮುಂದಕ್ಕೆ", "next"],
     en: ["next","next step","go forward"],
+    bn: ["পরের ধাপ", "পরবর্তী", "পরের", "সামনে", "next"],
   },
   PREVIOUS: {
     hi: ["पिछला बताओ", "पिछला", "पीछे", "पहले वाला", "previous", "back"],
     kn: ["ಹಿಂದೆ", "ಹಿಂದಿನದು", "previous", "back"],
     en: ["previous","back","previous step"],
+    bn: ["আগেরটি", "আগের ধাপ", "পিছনে", "previous", "back"],
   },
   REPEAT: {
     hi: ["फिर से बताओ", "फिर से", "दोहराओ", "दोबारा", "repeat"],
     kn: ["ಮತ್ತೆ ಹೇಳಿ", "ಮತ್ತೊಮ್ಮೆ", "ಮತ್ತೆ", "repeat"],
     en: ["repeat","say again","repeat instruction"],
+    bn: ["আবার বলুন", "আবার", "repeat"],
   },
   PAUSE: {
     hi: ["रुक जाओ", "रुको", "रोको", "थोड़ी देर रुको", "pause"],
     kn: ["ನಿಲ್ಲಿಸಿ", "ತಡೆಯಿರಿ", "pause"],
     en: ["pause","pause session"],
+    bn: ["থামুন", "বিরতি", "একটু থামুন", "pause"],
   },
   RESUME: {
     hi: ["फिर शुरू करो", "शुरू करो", "जारी रखो", "आगे चलाओ", "resume"],
     kn: ["ಮತ್ತೆ ಶುರು ಮಾಡಿ", "ಮುಂದುವರಿಸಿ", "ಶುರು ಮಾಡಿ", "resume"],
     en: ["resume","continue","resume session"],
+    bn: ["আবার শুরু করুন", "চালিয়ে যান", "শুরু করুন", "resume"],
   },
   SLOWER: {
     hi: ["धीरे बोलो", "धीरे", "आराम से बोलो", "slower", "slow"],
     kn: ["ನಿಧಾನವಾಗಿ ಹೇಳಿ", "ನಿಧಾನ", "slower", "slow"],
     en: ["slower","slow down","speak slowly"],
+    bn: ["ধীরে বলুন", "ধীরে", "আস্তে বলুন", "slower", "slow"],
   },
   STOP: {
     hi: ["बंद करो", "समाप्त", "खत्म करो", "सत्र बंद करो", "stop"],
     kn: ["ಮುಗಿಸಿ", "ಸಾಕು", "ಬಂದ್ ಮಾಡಿ", "stop"],
     en: ["stop","stop session","finish session"],
+    bn: ["বন্ধ করুন", "শেষ করুন", "থাক", "stop"],
   },
   HELP: {
     hi: ["मदद", "सहायता", "समझ नहीं आया", "help"],
     kn: ["ಸಹಾಯ", "ಅರ್ಥವಾಗಲಿಲ್ಲ", "help"],
     en: ["help","show help"],
+    bn: ["সাহায্য", "বুঝতে পারিনি", "help"],
   },
 };
 
@@ -135,6 +143,16 @@ export const DEV_VOICE_SAMPLES: Record<Lang, readonly { intent: VoiceIntent; phr
     { intent: "SLOWER", phrase: "ನಿಧಾನವಾಗಿ ಹೇಳಿ" },
     { intent: "STOP", phrase: "ಮುಗಿಸಿ" },
     { intent: "HELP", phrase: "ಸಹಾಯ" },
+  ],
+  bn: [
+    { intent: "NEXT", phrase: "পরের ধাপ" },
+    { intent: "PREVIOUS", phrase: "আগেরটি" },
+    { intent: "REPEAT", phrase: "আবার বলুন" },
+    { intent: "PAUSE", phrase: "থামুন" },
+    { intent: "RESUME", phrase: "আবার শুরু করুন" },
+    { intent: "SLOWER", phrase: "ধীরে বলুন" },
+    { intent: "STOP", phrase: "বন্ধ করুন" },
+    { intent: "HELP", phrase: "সাহায্য" },
   ],
 };
 

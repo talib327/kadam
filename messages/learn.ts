@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/i18n/formatting";
 import type { Lang } from "@/lib/types";
 
 export type LearnMessages = {
@@ -102,5 +103,31 @@ export const learnMessages: Record<Lang, LearnMessages> = {
     finishDemoNote: "ಇದು ಒಪ್ಪಿಗೆ ಬಾಕಿಯಿರುವ ಪೂರ್ವವೀಕ್ಷಣೆಯಾಗಿದೆ, ಆದ್ದರಿಂದ ಪಟ್ಟಿಗೆ ಸೇರಿಸಲಿಲ್ಲ.",
     finishApprovedNote: (minutes) => `${minutes} ನಿಮಿಷ ಯೋಗವಾಗಿ ದಾಖಲಾಗಿದೆ.`,
     doneTitle: "ಪೂರ್ಣಗೊಂಡಿದೆ",
+  },
+  // Draft Bengali strings for Learn section — requires native Bengali speaker review before launch.
+  bn: {
+    sectionTitle: "পাঁচটি নির্দেশিত অনুশীলন",
+    sectionHint: "এই অনুশীলনগুলোর বিশেষজ্ঞ পর্যালোচনা বাকি আছে। অনুশীলন না করেও আপনি বোতামগুলো দেখে নিতে পারেন।",
+    awaitingBadge: "অনুমোদনের অপেক্ষায়",
+    postureSeated: "বসে",
+    postureStandingChair: "চেয়ার ধরে দাঁড়িয়ে",
+    openBtn: "খুলুন",
+    startBtn: "শুরু করুন",
+    pauseBtn: "থামুন",
+    resumeBtn: "আবার শুরু করুন",
+    repeatBtn: "আবার বলুন",
+    nextBtn: "পরের ধাপ",
+    finishBtn: "শেষ করুন",
+    backBtn: "পিছনে",
+    stepOf: (c, total) => `ধাপ ${formatNumber(c, "bn")} / ${formatNumber(total, "bn")}`,
+    elapsedLabel: "সময়",
+    safetyTitle: "নিরাপত্তা প্রথম",
+    drawingPending: "ছবির স্থান (যোগ শিক্ষকের পর্যালোচনা বাকি — দর্শকের বাম ও ডান অনুযায়ী)।",
+    audioMissing: "আওয়াজ ফাইল এখনো যোগ করা হয়নি — আপনি প্রতিটি ধাপ আরামে এখানে পড়তে পারেন।",
+    pausedNotice: "বিরতি দেওয়া হয়েছে। আওয়াজ ও সময় দুটোই বন্ধ আছে।",
+    wakeLockActive: "অনুশীলন চলাকালীন পর্দা চালু থাকবে।",
+    finishDemoNote: "এটি অনুমোদনের অপেক্ষায় থাকা একটি নমুনা প্রিভিউ, তাই এটি আপনার তালিকায় যোগ করা হয়নি।",
+    finishApprovedNote: (minutes) => `${formatNumber(minutes, "bn")} মিনিট যোগব্যায়াম হিসেবে সংরক্ষিত হয়েছে।`,
+    doneTitle: "সম্পন্ন",
   },
 };

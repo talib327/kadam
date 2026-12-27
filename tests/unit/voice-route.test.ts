@@ -65,6 +65,7 @@ describe("POST /api/voice (mocked Sarvam SDK)", () => {
     ["en", "en-IN", "I walked 30 minutes and played badminton"],
     ["hi", "hi-IN", "मैं आज 30 मिनट टहला और बैडमिंटन खेला"],
     ["kn", "kn-IN", "ನಾನು ಇಂದು 30 ನಿಮಿಷ ನಡೆದೆ ಮತ್ತು ಬ್ಯಾಡ್ಮಿಂಟನ್ ಆಡಿದೆ"],
+    ["bn", "bn-IN", "আমি আজ ৩০ মিনিট হেঁটেছি এবং ব্যাডমিন্টন খেলেছি"],
   ])("handles %s multi-activity logging and passes keyterms + reasoning_effort", async (lang, code, transcript) => {
     const { POST } = await import("../../app/api/voice/route");
     transcribe.mockResolvedValue({ transcript });

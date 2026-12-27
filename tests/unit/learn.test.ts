@@ -116,7 +116,7 @@ describe("provisional 5 guided moves (PRD §7.7)", () => {
       for (const line of move.lines) {
         for (const lang of ["en", "hi", "kn"] as const) {
           expect(containsEmotionTag(line.text[lang])).toBe(false);
-          expect(line.audioFile[lang].endsWith(".mp3")).toBe(true);
+          expect(line.audioFile[lang]?.endsWith(".mp3")).toBe(true);
         }
       }
     }

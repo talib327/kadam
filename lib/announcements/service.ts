@@ -229,6 +229,8 @@ export function resolveAnnouncementDisplay(
     text: announcement.originalText,
     showingTranslation: false,
     hasTranslationForViewer: false,
-    translationUnavailableForViewer: targetLanguageFor(announcement.sourceLanguage) === viewerLang,
+    // Show "translation unavailable" whenever a viewer reads a different language without a stored translation
+    // (including Bengali viewers reading Hindi/Kannada announcements while Mayura stays hi <-> kn).
+    translationUnavailableForViewer: true,
   };
 }

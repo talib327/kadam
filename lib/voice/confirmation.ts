@@ -1,3 +1,5 @@
+import { isSpeakLangSupported } from "@/lib/i18n/capabilities";
+import { formatNumber } from "@/lib/i18n/formatting";
 import type { Activity, Lang } from "@/lib/types";
 import {
   isValidVoiceMinutes,
@@ -12,8 +14,6 @@ export type SpeakType = (typeof SPEAK_TYPES)[number];
 
 export const MAX_SPEAK_BODY_BYTES = 4096;
 export const MAX_CONFIRMATION_CHARS = 350;
-
-const SUPPORTED_LANGS: readonly Lang[] = ["en", "hi", "kn"] as const;
 
 export type SpeakEntry = {
   activity: Activity;
@@ -31,7 +31,7 @@ const ALLOWED_TOP_KEYS = new Set(["type", "lang", "entries"]);
 const ALLOWED_ENTRY_KEYS = new Set(["activity", "day", "minutes"]);
 
 export function isSupportedSpeakLang(value: unknown): value is Lang {
-  return typeof value === "string" && (SUPPORTED_LANGS as readonly string[]).includes(value);
+  return typeof value === "string" && isSpeakLangSupported(value);
 }
 
 /**
@@ -160,6 +160,25 @@ function knPhrase(entry: SpeakEntry): string {
   }
 }
 
+// Draft Bengali phrasing — requires native Bengali speaker review before launch.
+function bnPhrase(entry: SpeakEntry): string {
+  const dur = entry.minutes !== null ? `${formatNumber(entry.minutes, "bn")} মিনিট ` : "";
+  switch (entry.activity) {
+    case "walk":
+      return `${dur}হেঁটেছেন`;
+    case "yoga":
+      return `${dur}যোগব্যায়াম করেছেন`;
+    case "badminton":
+      return `${dur}ব্যাডমিন্টন খেলেছেন`;
+    case "table_tennis":
+      return `${dur}টেবিল টেনিস খেলেছেন`;
+    case "cycling":
+      return `${dur}সাইকেল চালিয়েছেন`;
+    case "other":
+      return `${dur}অন্য একটি কাজ করেছেন`;
+  }
+}
+
 function groupByDay(entries: readonly SpeakEntry[]): { today: SpeakEntry[]; yesterday: SpeakEntry[] } {
   const today: SpeakEntry[] = [];
   const yesterday: SpeakEntry[] = [];
@@ -192,10 +211,21 @@ export function buildConfirmationText(lang: Lang, entries: readonly SpeakEntry[]
     return `${clauses.join(" ")} क्या यह सही है?`;
   }
 
-  const clauses: string[] = [];
-  if (today.length) clauses.push(`ನೀವು ಇಂದು ${joinList(today.map(knPhrase), "ಮತ್ತು")}.`);
-  if (yesterday.length) clauses.push(`ನೀವು ನಿನ್ನೆ ${joinList(yesterday.map(knPhrase), "ಮತ್ತು")}.`);
-  return `${clauses.join(" ")} ಇದು ಸರಿಯೇ?`;
+  if (lang === "kn") {
+    const clauses: string[] = [];
+    if (today.length) clauses.push(`ನೀವು ಇಂದು ${joinList(today.map(knPhrase), "ಮತ್ತು")}.`);
+    if (yesterday.length) clauses.push(`ನೀವು ನಿನ್ನೆ ${joinList(yesterday.map(knPhrase), "ಮತ್ತು")}.`);
+    return `${clauses.join(" ")} ಇದು ಸರಿಯೇ?`;
+  }
+
+  if (lang === "bn") {
+    const clauses: string[] = [];
+    if (today.length) clauses.push(`আপনি আজ ${joinList(today.map(bnPhrase), "এবং")}।`);
+    if (yesterday.length) clauses.push(`আপনি গতকাল ${joinList(yesterday.map(bnPhrase), "এবং")}।`);
+    return `${clauses.join(" ")} এটা কি ঠিক?`;
+  }
+
+  return "";
 }
 
 /** Stable cache/deduplication key for identical structured confirmation payloads. */

@@ -1,3 +1,4 @@
+import { getSarvamTtsLocale, isWelcomeLangSupported } from "@/lib/i18n/capabilities";
 import { getSarvamFeatureStatus } from "@/lib/sarvam/config";
 import type { GreetingId } from "../../../lib/welcome";
 
@@ -11,6 +12,10 @@ const greetings: Record<GreetingId, string> = {
   "kn-morning": "ಶುಭೋದಯ! ಕದಮ್‌ಗೆ ಸ್ವಾಗತ. ಪುಟ್ಟ ಹೆಜ್ಜೆಯೊಂದಿಗೆ ದಿನ ಆರಂಭಿಸೋಣ.",
   "kn-afternoon": "ಶುಭ ಮಧ್ಯಾಹ್ನ! ಕದಮ್‌ಗೆ ಸ್ವಾಗತ. ಸ್ವಲ್ಪ ಹೊತ್ತು ನಡೆಯೋಣವೇ?",
   "kn-evening": "ಶುಭ ಸಂಜೆ! ಕದಮ್‌ಗೆ ಸ್ವಾಗತ. ನಮಗಾಗಿ ಸ್ವಲ್ಪ ಸಮಯ ಮೀಸಲಿಡೋಣ.",
+  // Draft Bengali greetings — requires native Bengali speaker review before live synthesis.
+  "bn-morning": "সুপ্রভাত। আজ একটু হাঁটবেন?",
+  "bn-afternoon": "শুভ অপরাহ্ন। আজ একটু সময় নিয়ে হাঁটুন।",
+  "bn-evening": "শুভ সন্ধ্যা। আজ কেমন কাটল?",
 };
 
 // A process-wide ceiling also bounds spend when client IP headers are untrusted.
@@ -19,13 +24,15 @@ let requests = 0;
 const clips = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 async function synthesize(id: GreetingId, key: string) {
+  const langCode = getSarvamTtsLocale(id.slice(0, 2) as Parameters<typeof getSarvamTtsLocale>[0]);
+  if (!langCode) throw new Error("Unsupported language");
   const response = await fetch("https://api.sarvam.ai/text-to-speech", {
     method: "POST",
     headers: { "api-subscription-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "bulbul:v3",
       speaker: "shubh",
-      language_code: id.slice(0, 2) + "-IN",
+      language_code: langCode,
       text: greetings[id],
       output_audio_codec: "wav",
     }),
@@ -65,7 +72,7 @@ export async function POST(request: Request) {
 
   const params = new URL(request.url).searchParams;
   const id = params.get("id");
-  if (params.size !== 1 || !id || !Object.hasOwn(greetings, id)) {
+  if (params.size !== 1 || !id || !Object.hasOwn(greetings, id) || !isWelcomeLangSupported(id.slice(0, 2))) {
     return new Response(null, { status: 400 });
   }
   if (request.headers.get("sec-fetch-site") !== "same-origin") {
@@ -96,7 +103,7 @@ export async function POST(request: Request) {
   }
   const key = gate.key;
 
-  // Only nine possible entries. Share in-flight work and drop failures for retry.
+  // Twelve possible entries (en, hi, kn, bn × morning/afternoon/evening). Share in-flight work and drop failures for retry.
   let clip = clips.get(id);
   if (!clip) {
     clip = synthesize(id as GreetingId, key).catch((error) => {

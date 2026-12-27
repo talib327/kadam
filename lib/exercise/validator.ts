@@ -26,6 +26,7 @@ export type ValidationResult = {
 
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const KANNADA_RE = /[\u0C80-\u0CFF]/;
+const BENGALI_RE = /[\u0980-\u09FF]/;
 const LATIN_RE = /[A-Za-z]/;
 
 function countLeftRight(text: string, lang: Lang): { left: number; right: number } {
@@ -41,15 +42,23 @@ function countLeftRight(text: string, lang: Lang): { left: number; right: number
       right: (text.match(/दाएँ|दाएं|दायाँ|दाया|दाईं|दाहिने|दाहिना/g) ?? []).length,
     };
   }
+  if (lang === "kn") {
+    return {
+      left: (text.match(/ಎಡ/g) ?? []).length,
+      right: (text.match(/ಬಲ/g) ?? []).length,
+    };
+  }
+  // Draft Bengali left/right direction terms — verify with native speaker and yoga teacher.
   return {
-    left: (text.match(/ಎಡ/g) ?? []).length,
-    right: (text.match(/ಬಲ/g) ?? []).length,
+    left: (text.match(/বাম|বাঁ/g) ?? []).length,
+    right: (text.match(/ডান/g) ?? []).length,
   };
 }
 
 function hasExpectedScript(text: string, lang: Lang): boolean {
   if (lang === "hi") return DEVANAGARI_RE.test(text);
   if (lang === "kn") return KANNADA_RE.test(text);
+  if (lang === "bn") return BENGALI_RE.test(text);
   return LATIN_RE.test(text);
 }
 

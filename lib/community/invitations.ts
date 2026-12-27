@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/i18n/formatting";
 import { addDays, todayInIndia } from "@/lib/streak";
 import type { Activity, Lang } from "@/lib/types";
 import type { CommunityState, Invitation, InvitationInput, InvitationStatus, TimeFilter } from "./types";
@@ -105,8 +106,14 @@ export function formatTimeDisplay(time: string, lang: Lang): string {
     const period = h24 < 12 ? "सुबह" : h24 < 16 ? "दोपहर" : h24 < 20 ? "शाम" : "रात";
     return `${period} ${h12}:${mins}`;
   }
-  const period = h24 < 12 ? "ಬೆಳಗ್ಗೆ" : h24 < 16 ? "ಮಧ್ಯಾಹ್ನ" : h24 < 20 ? "ಸಂಜೆ" : "ರಾತ್ರಿ";
-  return `${period} ${h12}:${mins}`;
+  if (lang === "kn") {
+    const period = h24 < 12 ? "ಬೆಳಗ್ಗೆ" : h24 < 16 ? "ಮಧ್ಯಾಹ್ನ" : h24 < 20 ? "ಸಂಜೆ" : "ರಾತ್ರಿ";
+    return `${period} ${h12}:${mins}`;
+  }
+  // Draft Bengali time-of-day labels — requires native Bengali speaker review.
+  const period = h24 < 12 ? "সকাল" : h24 < 15 ? "দুপুর" : h24 < 18 ? "বিকেল" : h24 < 20 ? "সন্ধ্যা" : "রাত";
+  const bnMins = formatNumber(Number(mins), "bn").padStart(2, "০");
+  return `${period} ${formatNumber(h12, "bn")}:${bnMins}`;
 }
 
 export function getLocalizedInvitationField(
@@ -201,6 +208,12 @@ export function buildDemoInvitations(today: string): Invitation[] {
           organiserName: "ರಮೇಶ್ (ಡೆಮೊ)",
           note: "ಆರಾಮವಾಗಿ 20–30 ನಿಮಿಷ ನಡೆಯೋಣ.",
         },
+        bn: {
+          title: "সকালের হাঁটা",
+          meetingPoint: "কমিউনিটি পার্ক (মূল গেট)",
+          organiserName: "রমেশ (ডেমো)",
+          note: "আরামে ২০–৩০ মিনিট হাঁটব।",
+        },
       },
     },
     {
@@ -230,6 +243,12 @@ export function buildDemoInvitations(today: string): Invitation[] {
           meetingPoint: "ಸ್ಥಳೀಯ ಆಟದ ಮೈದಾನ",
           organiserName: "ಮೀರಾ (ಡೆಮೊ)",
           note: "ಸರಳ ಆಟ, ಎಲ್ಲರಿಗೂ ಸ್ವಾಗತ.",
+        },
+        bn: {
+          title: "ব্যাডমিন্টন খেলা",
+          meetingPoint: "স্থানীয় খেলার মাঠ",
+          organiserName: "মীরা (ডেমো)",
+          note: "বন্ধুত্বপূর্ণ খেলা, সবাই স্বাগত।",
         },
       },
     },
@@ -261,6 +280,12 @@ export function buildDemoInvitations(today: string): Invitation[] {
           organiserName: "ಲಕ್ಷ್ಮಿ (ಡೆಮೊ)",
           note: "ನಿಮ್ಮ ಚಾಪೆ ತಂದುಕೊಳ್ಳಿ.",
         },
+        bn: {
+          title: "দলগত যোগব্যায়াম",
+          meetingPoint: "কমিউনিটি মাঠ",
+          organiserName: "লক্ষ্মী (ডেমো)",
+          note: "নিজের মাদুর সাথে আনুন।",
+        },
       },
     },
     {
@@ -291,6 +316,12 @@ export function buildDemoInvitations(today: string): Invitation[] {
           organiserName: "ಸುರೇಶ್ (ಡೆಮೊ)",
           note: "ನಿಧಾನವಾಗಿ ಸಂಜೆಯ ನಡಿಗೆ.",
         },
+        bn: {
+          title: "সন্ধ্যার হাঁটা",
+          meetingPoint: "নদীর ধারের পার্ক",
+          organiserName: "সুরেশ (ডেমো)",
+          note: "ধীর গতিতে সন্ধ্যার হাঁটা।",
+        },
       },
     },
     {
@@ -318,6 +349,11 @@ export function buildDemoInvitations(today: string): Invitation[] {
           title: "ಬೆಳಗಿನ ನಡಿಗೆ (ತುಂಬಿದೆ)",
           meetingPoint: "ಶಾಂತಿ ಗಾರ್ಡನ್ ಗೇಟ್",
           organiserName: "ಕಮಲಾ (ಡೆಮೊ)",
+        },
+        bn: {
+          title: "সকালের হাঁটা (ভর্তি)",
+          meetingPoint: "শান্তি গার্ডেন গেট",
+          organiserName: "কমলা (ডেমো)",
         },
       },
     },

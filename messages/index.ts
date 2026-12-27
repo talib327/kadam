@@ -1,4 +1,6 @@
+import { bn } from "./bn";
 import { en } from "./en";
+import { LANGUAGE_NAMES } from "@/lib/i18n/languages";
 import type { Activity, Lang } from "@/lib/types";
 
 // Drafts. A native speaker of each language must review these before launch.
@@ -580,6 +582,6 @@ const kn: typeof hi = {
   },
 };
 
-export const messages: Record<Lang, typeof hi> = { hi, kn, en };
+export const messages: Record<Lang, typeof hi> = { hi, kn, en, bn };
 export type Messages = typeof hi;
-export const languageNames: Record<Lang, string> = { hi: "हिन्दी", kn: "ಕನ್ನಡ", en: "English" };
+export const languageNames: Record<Lang, string> = LANGUAGE_NAMES;

@@ -19,6 +19,8 @@ import { update } from "@/lib/store";
 import { todayInIndia } from "@/lib/streak";
 import type { Lang } from "@/lib/types";
 import { learnMessages } from "@/messages/learn";
+import { PROVISIONAL_GUIDES } from "@/lib/exercise/guides";
+import { GuideFrame } from "./GuideFrame";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { useWakeLock } from "./useWakeLock";
@@ -267,6 +269,11 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
             style={{ width: (phase === "preview" ? 0 : ((lineIndex + 1) * 100) / move.lines.length) + "%" }}
           />
         </div>
+        {move.reviewStatus === "demo" && (
+          <div className="design guide-frame overflow-hidden rounded-2xl">
+            <GuideFrame lang={lang} variant={Math.max(0, PROVISIONAL_GUIDES.indexOf(move))} step={lineIndex % 3}/>
+          </div>
+        )}
         {move.reviewStatus === "approved" && (
         <div className="exercise-illustration hero" style={{ padding: 14, textAlign: "center" }}>
           {!drawingFailed ? (
@@ -284,6 +291,8 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
         </div>
         )}
 
+      </section>
+      <section className="guide-content" aria-live="polite">
         {phase === "preview" ? (
           <>
             <p className="demo-banner" role="note">
