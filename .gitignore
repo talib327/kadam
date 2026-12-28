@@ -14,3 +14,6 @@ playwright-report/
 *.pfx
 *.log
 tmp/
+
+# Local Next.js and Codex instructions
+/AGENTS.md
