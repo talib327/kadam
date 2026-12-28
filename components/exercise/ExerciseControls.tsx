@@ -63,7 +63,7 @@ export function ExerciseControls({
         </button>
         <button type="button" className="quiet voice-btn" onClick={onMic}>
           <Icon name="mic" size={26} />
-          <span>{ex.mic}</span>
+          <span>{ex.speaker === "Listen" ? "Voice" : ex.mic}</span>
         </button>
       </div>
 

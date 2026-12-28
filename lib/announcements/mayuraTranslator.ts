@@ -16,9 +16,11 @@ import { isSupportedTranslationDirection, validateTranslatedOutput } from "./val
 export class MayuraAnnouncementTranslator implements AnnouncementTranslator {
   readonly isMock = false;
   private readonly timeoutMs: number;
+  private readonly model: "mayura:v1" | "sarvam-translate:v1";
 
-  constructor(options?: { timeoutMs?: number }) {
+  constructor(options?: { timeoutMs?: number; model?: "mayura:v1" | "sarvam-translate:v1" }) {
     this.timeoutMs = options?.timeoutMs ?? 5000;
+    this.model = options?.model ?? "mayura:v1";
   }
 
   async translate(input: {
@@ -55,7 +57,7 @@ export class MayuraAnnouncementTranslator implements AnnouncementTranslator {
           input: text,
           source_language_code: sourceCode,
           target_language_code: targetCode,
-          model: "mayura:v1",
+          model: this.model,
           mode: "formal",
           numerals_format: "international",
         },

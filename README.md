@@ -2,76 +2,95 @@
 
 # Kadam
 
-Kadam is an activity diary for older adults in India. A walk to the market counts. So does a game of badminton. Log either in one tap, see your week fill up and grow a virtual plant along the way.
+**An activity diary in 11 languages for older adults in Indian villages and small towns.** A walk to the market counts. So does a game of badminton. Kadam makes it easy to record either, see a week of movement and grow a virtual plant one active day at a time.
 
-**11 interface languages** · **8 plant stages** · **No API key needed for the diary**
+[Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · Resolution — Hit the Gym · [Run locally](#run-locally) · [Sarvam integrations](#sarvam-integrations) · [Credits](#credits)
 
-[Try the walkthrough](#log-your-first-walk) · [Explore the app](#explore-the-app) · [Run locally](#run-locally)
+| Today | Groups | Discussion in Kannada |
+|:---:|:---:|:---:|
+| ![Mira’s diary with a seven-day streak and weekly goal](docs/readme/today-mobile.png) | ![A sample neighbourhood walking group and its schedule](docs/readme/groups-mobile.png) | ![A Hindi invitation shown in Kannada with the option to view the original](docs/readme/chat-mobile.png) |
 
-## Log your first walk
+Mobile screenshots from a local production build with fictional participants. The Kannada translation uses a prepared example. No live AI or shared database was used.
 
-Choose English, Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Gujarati, Malayalam, Punjabi or Odia. You can switch languages later without losing your diary.
+## Try a walk in one minute
 
-![Three mobile screens connected by arrows. Choose a language, tap Log beside Walking, then visit My plant.](docs/readme/first-walk.png)
+1. **Choose a language.** Set up a diary with a first name and select Walking. The diary works without an account or API keys.
+2. **Record movement.** On Today, log a completed walk or start a timer. Choose an optional countdown and time target. Pause or finish when you want. You can undo an entry or add yesterday’s activity.
+3. **See progress.** Check the week and visit your plant. Each active date counts once toward eight growth stages. In Settings, choose a daily goal and optionally show the Move Ring on Today.
 
-1. **Set up your diary.** Choose a language, enter your first name, select **Walking** and review the safety and privacy notes.
-2. **Record a walk.** Go to **Today → My activities → Walking → Log**. To time a new walk, tap **Start** instead.
-3. **Watch your plant grow.** Scroll to **More ways to grow → Visit my plant**. Each active day counts once. Rest days never shrink your plant.
+On supported phones, you can enable estimated step counting during a walk. Keep Kadam open. Pace is omitted when the sensor missed part of the walk. Real-device accuracy still needs testing.
 
-The screenshots show Mira’s sample diary. Her seventh active day unlocks the leafy plant.
+**Interface languages** include English, Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Gujarati, Malayalam, Punjabi and Odia. You can switch without losing the diary. Translation review and live voice verification are still pending across languages.
 
-## Explore the app
+## Explore the prototype
 
-![Today shows Mira’s dashboard, Learn offers a seated neck stretch preview, and Groups has a Create invitation button.](docs/readme/explore.png)
+| Where | What you can try |
+|---|---|
+| **Groups** | Create an invitation, review a sample poster draft, explore demo groups, request membership and discuss a walk. Demo messages can update between tabs in the same browser. Nearby groups and standings use sample data. |
+| **Learn** | Search the Exercise Companion and try the demo controls. Provisional sessions earn no activity credit. Akash’s 21 illustrated guides and 63 narrated videos are restricted to local review and excluded from this public checkout. |
+| **Settings** | Read seven short tutorials, adjust text size and choose how progress appears. |
 
-| Screen | Try it |
-| --- | --- |
-| **Today** | Tap **View progress** to check your streak and activity calendar. |
-| **Learn** | Search for **Neck stretch** and open the guide. You can pause, repeat or skip ahead. These previews await review and don’t count as workouts. |
-| **Groups** | Choose **Create invitation**, pick an activity, time and public meeting place, then review the invitation. Groups use local demo data. |
+The diary lives in this browser on this device. Clearing site data removes it. The optional community backend keeps personal logs, plant history and sensor data local.
 
-The diary stays in this browser on this device. Clearing site data removes it.
+## Sarvam integrations
 
-## Voice help with Sarvam AI
-
-> “आज मैंने आठ मिनट योग किया।”<br>
+> “आज मैंने आठ मिनट योग किया।”
 > “I did eight minutes of yoga today.”
 
-With voice enabled, **Saaras v4** transcribes the recording and **Sarvam 105B** identifies the activity, date and duration. Kadam asks you to confirm before saving. **Bulbul v3** can read back the entry and play welcome messages.
+With voice enabled, Kadam Saathi transcribes the recording, identifies the activity and duration, then asks for confirmation before saving. It can ask a follow-up question when the duration is missing.
 
-The voice tests use simulated responses. Live speech quality across all 11 languages and native-speaker review remain pending. Group announcements use demo translations. The **Mayura** adapter awaits a shared backend with membership checks.
+| Product | Role in Kadam | Verification |
+|---|---|---|
+| [Bulbul v3](app/api/welcome/route.ts) | Greetings, [spoken confirmations](app/api/speak/route.ts) and optional message playback | Earlier English greeting returned audio. Current checks use mocks. |
+| [Saaras v4](app/api/voice/route.ts) | Transcribes tap-to-talk requests | Mock-tested |
+| [Sarvam 105B](app/api/voice/route.ts) | Maps speech to [validated actions](lib/voice/contract.ts) for navigation, timers and logging | Mock-tested |
+| [Sarvam Prism](lib/prism/activityClassifier.ts) | Suggests a category for uncertain activity descriptions. Ambiguous results prompt clarification. | Mock-tested, thresholds provisional |
+| [Mayura / Sarvam Translate](app/api/community/translate/route.ts) | Translates group messages and caches results by language | Authenticated route implemented. Local demo uses fixtures. |
+| [Dictate](app/api/community/dictate/route.ts) | Produces an editable message draft for review before sending | Authenticated route implemented, live use pending |
 
-## Verification
+**Still in development.** Poster scanning uses sample data and the [extraction route](app/api/community/poster-extract/route.ts) returns 503. The dubbing script only prepares a plan. Tutorials are text-based. Multi-turn dialogue uses Kadam’s own [conversation logic](lib/voice/conversation.ts). Dedicated Sarvam Voice Agents and Content Studio generation are pending.
 
-The redesign passed TypeScript checks, a production build, **294 unit tests and 84 browser tests** in an isolated local run. The [language tests](tests/e2e/phase5bc-multilingual.spec.ts) checked switching languages and Home screen overflow at 320, 360, 390 and 430 pixels. The browser tests used desktop Chrome with mobile viewport sizes.
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Next.js · React · TypeScript"] --> Diary["On-device diary"]
+  UI --> Demo["Local group demo"]
+  UI -->|optional| DB["Supabase Auth · Postgres · Realtime"]
+  UI --> Routes["Next.js route handlers"]
+  Routes -->|membership checks| DB
+  Routes -->|when enabled| AI["Sarvam APIs"]
+```
+
+Groups default to demo mode. The [Supabase repository](lib/community/supabaseConnectRepository.ts) supports a separate connected mode. The [database migrations](supabase/migrations) are unverified on a real database. Anonymous session recovery, row-level access controls and delivery between two phones need testing before a public rollout.
 
 ## Run locally
 
-Use Node.js 22 or later and npm. From the project folder, run
+Use Node.js 22 and npm in a fresh checkout. No environment file is required.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The diary works without an environment file.
+Open [localhost:3000](http://localhost:3000). Try Today and Groups first. Voice logging is disabled in development. Missing services can return 503 while manual controls remain available.
 
-<details>
-<summary>Developer setup and tests</summary>
+- **AI controls.** Keep `SARVAM_API_DISABLED=true` for a local demo. Review the [server feature flags](lib/sarvam/config.ts) before enabling any provider. Keep credentials server-side and out of Git. Live usage can consume credits.
+- **Community controls.** Leave connected mode unset for the demo. The optional [provider selector](lib/community/connectProvider.ts) uses `NEXT_PUBLIC_KADAM_CONNECT_MODE=supabase` and a project URL and publishable key. Only configure it against a separately tested database. Clearing browser data can also lose access to an anonymous account.
 
-Keep API keys on the server. See the [server configuration](lib/sarvam/config.ts) for optional features. Set `SARVAM_API_DISABLED=true` to prevent live requests. Voice logging is disabled in development mode. Enabled live requests may consume credits.
+## Verification
 
-| Command | Purpose |
-| --- | --- |
-| `npm run typecheck` | Check TypeScript |
-| `npm test` | Run unit tests |
-| `npm run test:e2e` | Build and run browser tests with Chrome |
-| `npm run build` | Create a production build |
+| Command | Check |
+|---|---|
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests |
+| `npm run build -- --webpack` | Production build |
+| `npm run test:e2e` | Default Playwright configuration with Chrome |
 
-[Voice handling](lib/voice) · [Server controls](lib/sarvam/config.ts) · [Exercise guides](lib/exercise) · [Announcements](lib/announcements)
+This snapshot passed **388 unit tests across 35 files** and a production build in a credential-free copy. The wider development audit reported **42 browser tests** across separate configurations, including mocked connected mode and local media review. The [media review suite](tests/e2e/batch45-visual-guides.spec.ts) requires the private assets. Mock tests cannot establish live provider accuracy or database permissions.
 
-</details>
+## Credits
 
-## Team
+Kadam is a [team project](https://github.com/neel-in-prod/kadam). This [personal fork](https://github.com/talib327/kadam) highlights [Talib Imteyaz’s](https://github.com/talib327) work on [streaks, plant growth, invitations and exercise previews](https://github.com/talib327/kadam/commit/b89a530), [multilingual greetings](https://github.com/talib327/kadam/commit/fc38f73), the 11-language interface, Kadam Saathi, community integration and automated tests.
 
-Kadam is a [team project](https://github.com/neel-in-prod/kadam) for the Sarvam Year-End Hackathon 2026. This [personal fork](https://github.com/talib327/kadam) highlights [Talib Imteyaz’s](https://github.com/talib327) work on [streaks, plant growth, invitations and exercise previews](https://github.com/talib327/kadam/commit/b89a530), [multilingual greetings](https://github.com/talib327/kadam/commit/fc38f73) and the voice assistant.
+Akash contributed the guided exercise illustrations and narrated videos, and developed the walking, timer and community features adapted into this fork. The guides await language and professional exercise review.

@@ -3,6 +3,7 @@ import { getSarvamFeatureKey } from "@/lib/sarvam/config";
 import type { Lang } from "@/lib/types";
 import {
   buildConfirmationText,
+  buildNavigationAckText,
   MAX_CONFIRMATION_CHARS,
   MAX_SPEAK_BODY_BYTES,
   validateSpeakRequest,
@@ -97,7 +98,10 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400, headers: { "Cache-Control": "no-store, private" } });
   }
 
-  const sentence = buildConfirmationText(validation.value.lang, validation.value.entries);
+  const sentence =
+    validation.value.type === "navigation_ack"
+      ? buildNavigationAckText(validation.value.lang, validation.value.ack)
+      : buildConfirmationText(validation.value.lang, validation.value.entries);
   if (!sentence || sentence.length > MAX_CONFIRMATION_CHARS) {
     return new Response(null, { status: 400, headers: { "Cache-Control": "no-store, private" } });
   }

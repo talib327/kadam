@@ -119,6 +119,26 @@ describe("POST /api/speak (mocked transport, zero credits)", () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
+  it("serves allowlisted navigation_ack with od-IN for Odia while rejecting arbitrary acks", async () => {
+    const { POST } = await import("../../app/api/speak/route");
+    const wav = makeSyntheticWav();
+    upstream.mockResolvedValueOnce(Response.json({ audios: [wav.toString("base64")] }));
+
+    const bad = await POST(speakRequest({ type: "navigation_ack", lang: "en", ack: "open_url", text: "nope" }));
+    expect(bad.status).toBe(400);
+
+    const res = await POST(speakRequest({ type: "navigation_ack", lang: "or", ack: "opening_groups" }));
+    expect(res.status).toBe(200);
+    const [, options] = upstream.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(options.body))).toMatchObject({
+      model: "bulbul:v3",
+      speaker: "shubh",
+      language_code: "od-IN",
+      output_audio_codec: "wav",
+    });
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
   it("enforces conservative 30 requests/UTC day safeguard", async () => {
     const { POST } = await import("../../app/api/speak/route");
     const wav = makeSyntheticWav();

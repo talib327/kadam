@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ACK_KEYS,
   buildConfirmationText,
+  buildNavigationAckText,
   validateSpeakRequest,
 } from "../../lib/voice/confirmation";
-import { fetchConfirmationAudio, pendingSpeakCount } from "../../lib/voice/speakClient";
+import { SUPPORTED_LANGS } from "../../lib/i18n/languages";
+import {
+  clearNavigationAckCache,
+  fetchConfirmationAudio,
+  fetchNavigationAckAudio,
+  pendingSpeakCount,
+} from "../../lib/voice/speakClient";
 
 function makeSyntheticWav(dataBytes = 128): Uint8Array<ArrayBuffer> {
   const buf = new ArrayBuffer(44 + dataBytes);
@@ -169,5 +177,25 @@ describe("fetchConfirmationAudio deduplication & validation", () => {
         entries: [{ activity: "walk", day: "today", minutes: 10 }],
       }),
     ).rejects.toThrow();
+  });
+
+  it("validates and caches allowlisted navigation acknowledgements across all 11 languages", async () => {
+    clearNavigationAckCache();
+    for (const lang of SUPPORTED_LANGS) {
+      for (const ack of ACK_KEYS) {
+        expect(validateSpeakRequest({ type: "navigation_ack", lang, ack }).ok).toBe(true);
+        expect(buildNavigationAckText(lang, ack).trim().length).toBeGreaterThan(0);
+      }
+    }
+    expect(validateSpeakRequest({ type: "navigation_ack", lang: "en", ack: "arbitrary" }).ok).toBe(false);
+    expect(validateSpeakRequest({ type: "navigation_ack", lang: "en", ack: "opening_home", text: "hack" }).ok).toBe(false);
+
+    const wav = makeSyntheticWav();
+    mockFetch.mockImplementation(async () => new Response(wav, { status: 200, headers: { "Content-Type": "audio/wav" } }));
+    const a = await fetchNavigationAckAudio({ type: "navigation_ack", lang: "en", ack: "opening_home" });
+    const b = await fetchNavigationAckAudio({ type: "navigation_ack", lang: "en", ack: "opening_home" });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(a.size).toBe(wav.byteLength);
+    expect(b.size).toBe(wav.byteLength);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useReducer, useRef, useState, type MutableRefObject } from "react";
+import { getBundle } from "@/lib/i18n/loadMessages";
 import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
 import {
   ExerciseAudioPlayer,
@@ -22,6 +23,8 @@ import type { ExerciseItem } from "@/lib/exercise/types";
 import { defaultVoiceService, type VoiceService } from "@/lib/exercise/voice";
 import { update } from "@/lib/store";
 import type { Lang } from "@/lib/types";
+import type { AckKey } from "@/lib/voice/confirmation";
+import type { ExerciseAction } from "@/lib/voice/contract";
 import type { Messages } from "@/messages";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
@@ -30,12 +33,31 @@ import { ExerciseControls } from "./ExerciseControls";
 import { ExerciseIllustration } from "./ExerciseIllustration";
 import { useWakeLock } from "./useWakeLock";
 
+export type VoiceActionResult = {
+  ok: boolean;
+  notice?: string;
+  ack?: AckKey;
+  /** True when active narration is playing so a redundant Bulbul ack does not interrupt it. */
+  silent?: boolean;
+};
+
+export type ExercisePlayerHandle = {
+  executeVoiceAction: (action: ExerciseAction) => VoiceActionResult;
+  getExerciseId: () => string;
+};
+
 type Props = {
   exercise: ExerciseItem;
   lang: Lang;
   today: string;
   t: Messages;
   onExit: () => void;
+  /** Imperative bridge for Kadam Saathi (safe across next/dynamic boundaries). */
+  apiRef?: MutableRefObject<ExercisePlayerHandle | null>;
+  /** Cancels any pending Kadam Saathi voice request immediately on manual Stop. */
+  onCancelPendingVoice?: () => void;
+  /** Opens/focuses the single unified Kadam Saathi microphone when available. */
+  onRequestVoice?: () => void;
   voiceService?: VoiceService;
   /** Optional audio factory for deterministic tests using synthetic local fixtures. */
   createAudio?: (src: string) => AudioElementLike;
@@ -43,21 +65,28 @@ type Props = {
   approvedSafetyText?: Partial<Record<Lang, string>>;
 };
 
-export function ExercisePlayer({
-  exercise,
-  lang,
-  today,
-  t,
-  onExit,
-  voiceService = defaultVoiceService,
-  createAudio,
-  approvedSafetyText,
-}: Props) {
+export const ExercisePlayer = forwardRef<ExercisePlayerHandle, Props>(function ExercisePlayer(
+  {
+    exercise,
+    lang,
+    today,
+    t,
+    onExit,
+    onCancelPendingVoice,
+    onRequestVoice,
+    apiRef,
+    voiceService = defaultVoiceService,
+    createAudio,
+    approvedSafetyText,
+  },
+  ref,
+) {
   const [state, dispatch] = useReducer(sessionReducer, INITIAL_SESSION_STATE);
   const [voiceMessage, setVoiceMessage] = useState<string>("");
   const [narrationStatus, setNarrationStatus] = useState<NarrationPlaybackStatus>("idle");
   const [decision, setDecision] = useState<"pending" | "logged" | "demo" | "declined" | "duplicate">("pending");
   const ex = t.exercise;
+  const s = getBundle(lang).rooted.voice.saathi;
 
   // INSTRUCTION is also used between steps, so it cannot identify first launch.
   const [stage, setStage] = useState<"preview" | "intro" | "ready">("preview");
@@ -65,6 +94,8 @@ export function ExercisePlayer({
   const queueRef = useRef<NarrationAsset[]>([]);
   const playerRef = useRef<ExerciseAudioPlayer | null>(null);
   const activeStepRef = useRef<number>(0);
+  const visitedStepsRef = useRef<Set<number>>(new Set([0]));
+  const lastVoiceCmdRef = useRef<{ action: ExerciseAction; at: number } | null>(null);
   const audioOwnerRef = useRef<symbol>(Symbol("exercise-player"));
 
   // Reuse existing Wake Lock hook: active only while session is actively running.
@@ -118,6 +149,8 @@ export function ExercisePlayer({
     setDecision("pending");
     setVoiceMessage("");
     activeStepRef.current = 0;
+    visitedStepsRef.current = new Set([0]);
+    lastVoiceCmdRef.current = null;
   }, [exercise]);
 
   // Transition STARTING -> INSTRUCTION on step 0 immediately after initialization.
@@ -202,6 +235,10 @@ export function ExercisePlayer({
   }
 
   function handleMicClick() {
+    if (onRequestVoice) {
+      onRequestVoice();
+      return;
+    }
     setVoiceMessage(ex.mockVoiceNote);
   }
 
@@ -242,6 +279,7 @@ export function ExercisePlayer({
     dispatch({ type: "NEXT" });
     if (nextIdx < totalSteps) {
       activeStepRef.current = nextIdx;
+      visitedStepsRef.current.add(nextIdx);
       void playStepNarration(nextIdx);
     }
   }
@@ -260,10 +298,121 @@ export function ExercisePlayer({
   }
 
   function handleStop() {
+    // Immediately cancel pending voice requests and stop all audio/timers.
+    onCancelPendingVoice?.();
     stopNarration();
     voiceService.stopSpeaking();
     dispatch({ type: "STOP" });
   }
+
+  const playerApi: ExercisePlayerHandle = {
+    getExerciseId: () => currentExercise.id,
+    executeVoiceAction(action: ExerciseAction): VoiceActionResult {
+      // Stop is always allowed immediately (no confirmation, no duplicate cooldown blocking).
+      if (action === "stop") {
+        if (state.status !== "EXITED") {
+          handleStop();
+        }
+        return { ok: true, notice: s.exStopped, ack: "exercise_stopped" };
+      }
+
+      if (state.status === "COMPLETED" || state.status === "EXITED" || state.status === "IDLE") {
+        return { ok: false, notice: s.exCmdUnavailable, ack: "select_exercise_first" };
+      }
+
+      // Guard repeated identical voice commands from causing duplicate transitions.
+      const now = Date.now();
+      if (
+        action !== "pause" &&
+        action !== "resume" &&
+        action !== "slower" &&
+        lastVoiceCmdRef.current &&
+        lastVoiceCmdRef.current.action === action &&
+        now - lastVoiceCmdRef.current.at < 450
+      ) {
+        return { ok: true, silent: true };
+      }
+      lastVoiceCmdRef.current = { action, at: now };
+
+      switch (action) {
+        case "start":
+          if (stage === "preview") {
+            void startSessionNarration();
+            return { ok: true, silent: true };
+          }
+          return { ok: true, silent: true };
+
+        case "pause":
+          if (stage === "preview") {
+            return { ok: false, notice: s.exCmdUnavailable };
+          }
+          if (state.status === "PAUSED") {
+            // Idempotent: stay paused cleanly.
+            return { ok: true, notice: s.exPaused, ack: "exercise_paused" };
+          }
+          playerRef.current?.pause();
+          voiceService.stopSpeaking();
+          dispatch({ type: "PAUSE" });
+          return { ok: true, notice: s.exPaused, ack: "exercise_paused" };
+
+        case "resume":
+          if (stage === "preview") {
+            // Never start an unconfirmed exercise from a Resume command.
+            return { ok: false, notice: s.exCmdUnavailable };
+          }
+          if (state.status === "PAUSED") {
+            dispatch({ type: "RESUME" });
+            void playerRef.current?.resume();
+            return { ok: true, notice: s.exResumed, ack: "exercise_resumed", silent: true };
+          }
+          // Already playing — do NOT restart playback.
+          return { ok: true, silent: true };
+
+        case "repeat":
+          if (!canInstruct) return { ok: false, notice: s.exCmdUnavailable };
+          handleRepeat();
+          return { ok: true, notice: s.exRepeating, ack: "exercise_repeating", silent: true };
+
+        case "next": {
+          if (!canInstruct) return { ok: false, notice: s.exCmdUnavailable };
+          const isLast = state.stepIndex >= totalSteps - 1;
+          if (isLast && visitedStepsRef.current.size < totalSteps) {
+            // Prevent skipped steps from prematurely triggering completion via voice.
+            return { ok: false, notice: s.exStepSkipped };
+          }
+          handleNext();
+          return { ok: true, silent: true };
+        }
+
+        case "previous":
+          if (!canInstruct) return { ok: false, notice: s.exCmdUnavailable };
+          if (state.stepIndex <= 0) {
+            return { ok: false, notice: s.exStepFirst };
+          }
+          handlePrev();
+          return { ok: true, silent: true };
+
+        case "slower":
+          // Idempotent: repeating "go slower" keeps slow mode ON instead of toggling off.
+          dispatch({ type: "SET_SLOWER", value: true });
+          return { ok: true, notice: s.exSlowerOn, silent: true };
+
+        case "help":
+          dispatch({ type: "HELP" });
+          return { ok: true, notice: s.exHelpHint, ack: "showing_help" };
+      }
+    },
+  };
+
+  useImperativeHandle(ref, () => playerApi);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = playerApi;
+    return () => {
+      apiRef.current = null;
+    };
+  });
 
   function handleSimulateCommand(phrase: string) {
     try {
@@ -367,7 +516,7 @@ export function ExercisePlayer({
             : "";
 
   return (
-    <main className="screen player-screen">
+    <main className="screen player-screen pb-36 lg:pb-24">
       <header className="player-top">
         <div className="player-title-group">
           <p className="player-step-label">{ex.stepOf(state.stepIndex + 1, totalSteps)}</p>
@@ -473,4 +622,4 @@ export function ExercisePlayer({
       />
     </main>
   );
-}
+});

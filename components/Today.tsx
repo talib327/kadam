@@ -12,11 +12,13 @@ import type { Screen } from "./BottomNav";
 import { GroupArt, Icon as Glyph } from "./design/art";
 import { Action, SectionTitle, designText, link, panel, primary, secondary } from "./design/ui";
 import { Movement, Diary } from "./Movement";
-import { minutesOn, removeLatest } from "@/lib/movement";
+import { MoveRing } from "./MoveRing";
+import { getDailyGoalMinutes, minutesOn, removeLatest } from "@/lib/movement";
 import { DailyStreak } from "./DailyStreak";
 import { VirtualPlant, type PlantFeedback } from "./garden/VirtualPlant";
 import { WelcomeSpeaker } from "./WelcomeSpeaker";
 import { Heading } from "./Heading";
+import { BATCH4_MESSAGES } from "@/messages/batch4";
 
 
 /** Undo appears under the finger that just tapped, so a double tap must not trigger it. */
@@ -109,6 +111,17 @@ export function Today({ state, today, go, history }: Props) {
         </div>
       </header>
       <DailyStreak lang={state.lang} logs={state.logs} today={today} t={t} feedback={null} onProgress={() => go("progress")} />
+      {state.showHomeMoveRing && (
+        <section className="mt-4 rounded-2xl border border-line bg-white p-4" aria-label={BATCH4_MESSAGES[state.lang].dailyRingAria}>
+          <MoveRing
+            minutes={minutesOn(state.logs, today)}
+            goal={getDailyGoalMinutes(state)}
+            lang={state.lang}
+            unitLabel={r.min}
+            compact
+          />
+        </section>
+      )}
       <section className="mt-6 scroll-mt-4" id="activity-list" tabIndex={-1}>
         <Movement state={state} today={today} history={history}/>
         <SectionTitle title={d.myActivities}>

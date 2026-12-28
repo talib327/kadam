@@ -2,7 +2,12 @@ export type SarvamFeatureFlag =
   | "SARVAM_WELCOME_ENABLED"
   | "SARVAM_VOICE_ENABLED"
   | "SARVAM_SPEAK_ENABLED"
-  | "SARVAM_MAYURA_ENABLED";
+  | "SARVAM_MAYURA_ENABLED"
+  | "SARVAM_DICTATE_ENABLED"
+  | "SARVAM_COMMUNITY_TRANSLATE_ENABLED"
+  | "SARVAM_READ_ALOUD_ENABLED"
+  | "SARVAM_DOCUMENT_AI_ENABLED"
+  | "SARVAM_PRISM_ENABLED";
 
 export type SarvamGateReason = "kill_switch" | "feature_disabled" | "missing_key";
 

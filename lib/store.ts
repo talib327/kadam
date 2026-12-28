@@ -35,8 +35,66 @@ function parseDiary(text: string): Diary {
         !validDate(timer.date) || typeof timer.paused !== "boolean" ||
         !Number.isFinite(timer.started) || !Number.isFinite(timer.elapsed) || timer.elapsed < 0)) return "damaged";
 
+    // Sanitize newly added optional fields in memory so invalid optional metadata
+    // NEVER destroys an otherwise valid diary or old saved timer/log.
+    const cleanLogs = s.logs.map((l) => {
+      const stepsOk = l.steps === undefined || (Number.isInteger(l.steps) && l.steps >= 0 && l.steps <= 200_000);
+      const paceOk = l.pace === undefined || (Number.isInteger(l.pace) && l.pace >= 0 && l.pace <= 300);
+      if (stepsOk && paceOk) return l;
+      const copy = { ...l };
+      if (!stepsOk) delete copy.steps;
+      if (!paceOk) delete copy.pace;
+      return copy;
+    });
+
+    const cleanTimer = timer
+      ? {
+          ...timer,
+          countdownEndsAt:
+            timer.countdownEndsAt !== undefined && Number.isFinite(timer.countdownEndsAt)
+              ? timer.countdownEndsAt
+              : undefined,
+          targetMinutes:
+            timer.targetMinutes !== undefined &&
+            Number.isInteger(timer.targetMinutes) &&
+            timer.targetMinutes >= 1 &&
+            timer.targetMinutes <= 180
+              ? timer.targetMinutes
+              : undefined,
+          walk:
+            timer.walk &&
+            Number.isInteger(timer.walk.steps) &&
+            timer.walk.steps >= 0 &&
+            Number.isFinite(timer.walk.seen) &&
+            timer.walk.seen >= 0
+              ? {
+                  steps: timer.walk.steps,
+                  seen: timer.walk.seen,
+                  ...(timer.walk.missed === true ? { missed: true } : {}),
+                }
+              : undefined,
+        }
+      : undefined;
+
+    const cleanDailyGoal =
+      s.dailyGoalMinutes !== undefined &&
+      Number.isInteger(s.dailyGoalMinutes) &&
+      s.dailyGoalMinutes >= 5 &&
+      s.dailyGoalMinutes <= 180
+        ? s.dailyGoalMinutes
+        : undefined;
+
     // Only repair the in-memory view. Never rewrite a diary while loading it.
-    return { ...s, goals: s.goals ?? [], lang: isSupportedLang(s.lang) ? s.lang : "en" };
+    return {
+      ...s,
+      logs: cleanLogs,
+      timer: cleanTimer,
+      dailyGoalMinutes: cleanDailyGoal,
+      showHomeMoveRing: typeof s.showHomeMoveRing === "boolean" ? s.showHomeMoveRing : undefined,
+      leaderboardOptIn: typeof s.leaderboardOptIn === "boolean" ? s.leaderboardOptIn : undefined,
+      goals: s.goals ?? [],
+      lang: isSupportedLang(s.lang) ? s.lang : "en",
+    };
   } catch {
     return "damaged";
   }

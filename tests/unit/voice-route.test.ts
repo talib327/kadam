@@ -112,6 +112,7 @@ describe("POST /api/voice (mocked Sarvam SDK)", () => {
       ],
       activity: null,
       query: null,
+      target: null,
       period: "today",
     });
   });
@@ -156,8 +157,73 @@ describe("POST /api/voice (mocked Sarvam SDK)", () => {
       entries: [],
       activity: null,
       query: null,
+      target: null,
       period: "today",
     });
+  });
+
+  it("returns navigation, back, clarify, and preserves disambiguation schema", async () => {
+    const { POST } = await import("../../app/api/voice/route");
+
+    transcribe.mockResolvedValue({ transcript: "Mujhe exercise karni hai" });
+    mockModelJson({ intent: "navigate", entries: [], activity: "yoga", query: null, target: "exercise" });
+    expect(await (await POST(recording("hi"))).json()).toEqual({
+      intent: "navigate",
+      entries: [],
+      activity: "yoga",
+      query: null,
+      target: "exercise",
+      period: "today",
+    });
+
+    transcribe.mockResolvedValue({ transcript: "I want to go walking" });
+    mockModelJson({ intent: "clarify", entries: [], activity: null, query: null, target: null });
+    expect((await (await POST(recording("en"))).json()).intent).toBe("clarify");
+
+    transcribe.mockResolvedValue({ transcript: "Go back" });
+    mockModelJson({ intent: "back", entries: [], activity: null, query: null, target: null });
+    expect((await (await POST(recording("en"))).json()).intent).toBe("back");
+
+    transcribe.mockResolvedValue({ transcript: "Cancel" });
+    mockModelJson({ intent: "cancel", entries: [], activity: null, query: null, target: null });
+    expect(await (await POST(recording("en"))).json()).toEqual({
+      intent: "cancel",
+      entries: [],
+      activity: null,
+      query: null,
+      target: null,
+      period: "today",
+    });
+
+    transcribe.mockResolvedValue({ transcript: "रद्द करो" });
+    mockModelJson({ intent: "cancel", entries: [{ activity: "walk", day: "today", minutes: 20 }], activity: null, query: null, target: "home" });
+    expect(await (await POST(recording("hi"))).json()).toEqual({
+      intent: "cancel",
+      entries: [],
+      activity: null,
+      query: null,
+      target: null,
+      period: "today",
+    });
+
+    // Verify prompt distinguishes cancel from back and includes multilingual cancel vocabulary.
+    const systemMsg = interpret.mock.calls.at(-1)?.[0]?.messages?.[0]?.content as string;
+    expect(systemMsg).toContain('"cancel"');
+    expect(systemMsg).toContain('"back"');
+    expect(systemMsg).toContain("रद्द करो");
+    expect(systemMsg).toContain("বাতিল করুন");
+    expect(systemMsg).toContain("ரத்து செய்");
+
+    transcribe.mockResolvedValue({ transcript: "Pause" });
+    mockModelJson({ intent: "exercise_control", entries: [], activity: null, query: null, target: null, category: null, position: null, exerciseQuery: null, action: "pause", decision: null });
+    expect(await (await POST(recording("en"))).json()).toMatchObject({
+      intent: "exercise_control",
+      action: "pause",
+    });
+
+    transcribe.mockResolvedValue({ transcript: "Open https://example.com" });
+    mockModelJson({ intent: "navigate", entries: [], activity: null, query: null, target: "https://example.com" });
+    expect((await (await POST(recording("en"))).json()).intent).toBe("clarify");
   });
 
   it("handles silence without calling the LLM", async () => {
