@@ -6,6 +6,9 @@ import {
   LOCAL_USER_ID,
 } from "@/lib/community/invitations";
 import { defaultCommunityRepository } from "@/lib/community/mockRepository";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AsyncCommunityConnectRepository } from "@/lib/community/asyncConnectAdapter";
+import type { ConnectGroup } from "@/lib/community/connectTypes";
 import type { CommunityRepository } from "@/lib/community/repository";
 import { buildShareMessage, copyInvitationText } from "@/lib/community/share";
 import type { CommunityState, Invitation, InvitationInput, TimeFilter } from "@/lib/community/types";
@@ -13,6 +16,7 @@ import { update } from "@/lib/store";
 import { addLog } from "@/lib/streak";
 import { ACTIVITIES, type Activity, type Lang } from "@/lib/types";
 import type { Messages } from "@/messages";
+import { GroupConnectView, type GroupDetailTab } from "./GroupConnectView";
 import { Groups } from "./Groups";
 import { Info } from "lucide-react";
 import styles from "./GroupsHome.module.css";
@@ -31,9 +35,20 @@ type Props = {
   userName: string;
   t: Messages;
   repository?: CommunityRepository;
+  asyncConnectRepository?: AsyncCommunityConnectRepository | null;
+  supabaseClient?: SupabaseClient | null;
+  connectedRequested?: boolean;
+  currentStreakDays?: number;
+  onConnectGroupsLoaded?: (groups: ConnectGroup[]) => void;
   initialActivityFilter?: Activity | "all";
   home?: () => void;
   filterKey?: number;
+  connectOpenGroupId?: string | null;
+  connectOpenTab?: GroupDetailTab;
+  connectVoiceSignalKey?: number;
+  connectDictateSignal?: number;
+  connectReadLatestSignal?: number;
+  connectStopReadingSignal?: number;
 };
 
 type CommunityView = "discover" | "my" | "joined";
@@ -44,9 +59,20 @@ export function CommunityHome({
   userName,
   t,
   repository = defaultCommunityRepository,
+  asyncConnectRepository,
+  supabaseClient = null,
+  connectedRequested = false,
+  currentStreakDays = 0,
+  onConnectGroupsLoaded,
   initialActivityFilter = "all",
   filterKey = 0,
   home,
+  connectOpenGroupId = null,
+  connectOpenTab = "overview",
+  connectVoiceSignalKey = 0,
+  connectDictateSignal = 0,
+  connectReadLatestSignal = 0,
+  connectStopReadingSignal = 0,
 }: Props) {
   const c = t.community;
   const [community, setCommunity] = useState<CommunityState | null>(null);
@@ -220,6 +246,25 @@ export function CommunityHome({
       />
       <h2 className={styles.groupTitle}>{getBundle(lang).rooted.together}</h2>
       <Groups lang={lang} area={community.selectedLocality} />
+      <div className="my-5">
+        <GroupConnectView
+          lang={lang}
+          userName={userName}
+          defaultLocality={community.selectedLocality}
+          t={t}
+          asyncRepository={asyncConnectRepository}
+          supabaseClient={supabaseClient}
+          connectedRequested={connectedRequested}
+          currentStreakDays={currentStreakDays}
+          onGroupsLoaded={onConnectGroupsLoaded}
+          openGroupId={connectOpenGroupId}
+          openGroupTab={connectOpenTab}
+          voiceSignalKey={connectVoiceSignalKey}
+          dictateSignal={connectDictateSignal}
+          readLatestSignal={connectReadLatestSignal}
+          stopReadingSignal={connectStopReadingSignal}
+        />
+      </div>
       <header ref={invitationsHeading} className={styles.invitationHeading}>
         <h2>{c.title}</h2>
         <p>{c.subtitle}</p>

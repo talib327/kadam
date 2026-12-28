@@ -8,6 +8,11 @@ import { update } from "@/lib/store";
 import type { Lang, State } from "@/lib/types";
 import { LANGUAGE_NAMES as languageNames } from "@/lib/i18n/languages";
 import { ActivityPicker } from "./ActivityPicker";
+import { GoalPicker } from "./GoalPicker";
+import { Tutorials } from "./Tutorials";
+import { DEFAULT_DAILY_GOAL_MINUTES } from "@/lib/movement";
+import { BATCH4_MESSAGES } from "@/messages/batch4";
+import { TUTORIAL_MESSAGES } from "@/messages/tutorials";
 import { designText, panel, primary, field, link } from "./design/ui";
 import { Heading } from "./Heading";
 
@@ -18,9 +23,18 @@ export function Settings({ state, onClose }: Props) {
   const [voiceGreeting, setVoiceGreeting] = useState(state.voiceGreeting ?? false);
   const [name, setName] = useState(state.name);
   const [activities, setActivities] = useState(state.activities);
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState(state.dailyGoalMinutes ?? DEFAULT_DAILY_GOAL_MINUTES);
+  const [showHomeMoveRing, setShowHomeMoveRing] = useState(state.showHomeMoveRing ?? false);
+  const [leaderboardOptIn, setLeaderboardOptIn] = useState(state.leaderboardOptIn ?? false);
   const [error, setError] = useState("");
+  const [showTutorials, setShowTutorials] = useState(false);
   const choice = useLanguageChoice(setLang);
   const t = getBundle(lang).messages;
+  const b4 = BATCH4_MESSAGES[lang];
+
+  if (showTutorials) {
+    return <Tutorials lang={lang} onBack={() => setShowTutorials(false)} />;
+  }
 
   function submit() {
     if (choice.pending) return;
@@ -32,6 +46,9 @@ export function Settings({ state, onClose }: Props) {
       name: name.trim(),
       // Retain previously saved plant name untouched even though naming is hidden.
       plantName: s.plantName,
+      dailyGoalMinutes,
+      showHomeMoveRing: showHomeMoveRing || undefined,
+      leaderboardOptIn: leaderboardOptIn || undefined,
       activities,
       // Retain legacy weekly goal data untouched for backwards compatibility.
       goals: s.goals,
@@ -89,11 +106,52 @@ export function Settings({ state, onClose }: Props) {
         <h2 className="font-bold">{t.activitiesTitle}</h2>
         <ActivityPicker t={t} selected={activities} onChange={setActivities} />
 
+        <h2 className="font-bold">{b4.dailyGoalTitle}</h2>
+        <GoalPicker
+          lang={lang}
+          goal={dailyGoalMinutes}
+          unitLabel={getBundle(lang).rooted.min}
+          label={b4.dailyGoalTitle}
+          onChange={setDailyGoalMinutes}
+        />
+
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={showHomeMoveRing}
+            onChange={(event) => setShowHomeMoveRing(event.target.checked)}
+          />
+          {b4.showHomeRingLabel}
+        </label>
+
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={leaderboardOptIn}
+            onChange={(event) => setLeaderboardOptIn(event.target.checked)}
+          />
+          {b4.leaderboardOptInLabel}
+        </label>
+
         <p className="text-red-800 empty:hidden" role="status">
           {error}
         </p>
         <button className={primary} disabled={!!choice.pending}>{t.save}</button>
       </form>
+
+      <section className={panel + " mt-4 grid max-w-xl gap-2 p-6 sm:p-8"}>
+        <h2 className="font-display text-xl font-semibold text-ink">{TUTORIAL_MESSAGES[lang].heading}</h2>
+        <p className="text-sm text-muted">{TUTORIAL_MESSAGES[lang].subheading}</p>
+        <div>
+          <button
+            type="button"
+            className="min-h-12 rounded-xl border border-line bg-white px-4 text-sm font-bold text-green"
+            onClick={() => setShowTutorials(true)}
+          >
+            {TUTORIAL_MESSAGES[lang].openBtn}
+          </button>
+        </div>
+      </section>
     </main>
   );
 }

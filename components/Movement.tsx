@@ -1,14 +1,27 @@
 "use client";
 import { getBundle } from "@/lib/i18n/loadMessages";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, History, X } from "lucide-react";
+import { Check, Footprints, History, X } from "lucide-react";
 import { Icon } from "./design/art";
 import { Action, designText, link, primary, secondary } from "./design/ui";
+import { MoveRing } from "./MoveRing";
 import { update } from "@/lib/store";
 import { formatDate, formatDurationMMSS, formatNumber, formatTimeIST, parseDurationMinutes } from "@/lib/i18n/formatting";
-import { elapsed, finishTimer, minutesOn } from "@/lib/movement";
+import {
+  countdownSecondsLeft,
+  elapsed,
+  finishTimer,
+  getDailyGoalMinutes,
+  isInCountdown,
+  minutesOn,
+  remainingTargetMs,
+} from "@/lib/movement";
+import { useSteps } from "@/lib/useSteps";
 import { ACTIVITIES, type Log, type Activity, type State } from "@/lib/types";
+import { BATCH4_MESSAGES } from "@/messages/batch4";
 import { recovery } from "@/messages/recovery";
+
+const DOUBLE_TAP_MS = 800;
 
 
 export function Sheet({
@@ -76,19 +89,69 @@ export function TimerBanner({ timer, lang, open }: {
 
 export function Movement({ state, today, history }: { state: State; today: string; history: () => void }) {
   const [receipt, setReceipt] = useState<Log | null>(null);
+  const [stepOptIn, setStepOptIn] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const lastActionRef = useRef(0);
+  const finishingRef = useRef(false);
   const { timer, lang } = state;
   const t = getBundle(lang).messages,
     r = getBundle(lang).rooted;
-  const ms = useElapsed(timer);
+  const countdownActive = timer ? isInCountdown(timer, now) : false;
+  const ms = timer ? Math.min(10800000, elapsed(timer, now)) : 0;
+  const leftMs = timer ? remainingTargetMs(timer, now) : null;
+  const dailyGoal = getDailyGoalMinutes(state);
   const d = designText(lang);
+  const b4 = BATCH4_MESSAGES[lang];
+  const steps = useSteps(Boolean(timer && timer.activity === "walk" && !timer.paused && !countdownActive), stepOptIn, timer?.started);
+
+  useEffect(() => {
+    if (!timer || timer.paused) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), countdownActive ? 150 : 1000);
+    return () => window.clearInterval(id);
+  }, [timer, countdownActive]);
+
+  // Best-effort screen wake lock while timer is running (released on pause/unmount).
+  useEffect(() => {
+    if (!timer || timer.paused) return;
+    let lock: WakeLockSentinel | undefined;
+    let released = false;
+    const hold = async () => {
+      if (document.visibilityState !== "visible") return;
+      lock = await navigator.wakeLock?.request("screen").catch(() => undefined);
+      if (released) void lock?.release();
+    };
+    void hold();
+    document.addEventListener("visibilitychange", hold);
+    return () => {
+      released = true;
+      document.removeEventListener("visibilitychange", hold);
+      void lock?.release();
+    };
+  }, [timer?.paused, Boolean(timer)]);
+
   function finish() {
+    if (finishingRef.current || Date.now() - lastActionRef.current < DOUBLE_TAP_MS) return;
+    finishingRef.current = true;
+    lastActionRef.current = Date.now();
+    const expectedStarted = timer?.started;
+    steps.flushRef.current();
     let saved: Log | undefined;
     const committed = update(s => {
-      const result = finishTimer(s, Date.now());
+      const result = finishTimer(s, Date.now(), expectedStarted);
       saved = result.logs?.at(-1);
       return result;
     });
+    finishingRef.current = false;
+    setStepOptIn(false);
     if (committed && saved) setReceipt(saved);
+  }
+
+  function cancelTimer() {
+    if (Date.now() - lastActionRef.current < DOUBLE_TAP_MS) return;
+    lastActionRef.current = Date.now();
+    setStepOptIn(false);
+    update(() => ({ timer: undefined }));
   }
 
   if (!timer) {
@@ -101,6 +164,19 @@ export function Movement({ state, today, history }: { state: State; today: strin
         <h2 className="mt-1 font-display text-4xl font-semibold">{d.activityCompleted}</h2>
         <p className="mt-3 font-bold">{t.activity[receipt.activity]} · {formatDate(receipt.date,lang)}</p>
         <p className="mt-2 font-display text-5xl font-semibold">{formatNumber(receipt.minutes,lang)} <span className="font-sans text-base text-muted">{r.min}</span></p>
+        {receipt.steps !== undefined && receipt.steps > 0 && (
+          <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-green" data-walk-result>
+            <span><Footprints size={16} aria-hidden className="mr-1 inline" />{b4.stepsEstimated(formatNumber(receipt.steps, lang))}</span>
+            {receipt.pace !== undefined ? (
+              <span>{b4.paceLabel(formatNumber(receipt.pace, lang))}</span>
+            ) : (
+              <span className="text-muted">{b4.paceUnavailable}</span>
+            )}
+          </div>
+        )}
+        <div className="mt-4">
+          <MoveRing minutes={minutesOn(state.logs, today)} goal={dailyGoal} lang={lang} unitLabel={r.min} compact />
+        </div>
         <div className="mt-6 flex flex-wrap gap-2">
           <button className={primary} onClick={() => { setReceipt(null); window.scrollTo(0,0); }}>{d.returnToToday}</button>
           <button className={secondary} onClick={history}>{d.viewHistory}</button>
@@ -109,7 +185,25 @@ export function Movement({ state, today, history }: { state: State; today: strin
     );
   }
   const date = timer.date;
-  const toggle = () =>
+  const countLeft = countdownSecondsLeft(timer, now);
+  if (countdownActive && countLeft > 0) {
+    return (
+      <section id="session-timer" tabIndex={-1} className="mb-6 grid max-w-2xl gap-4 rounded-[26px] bg-[#214a36] p-8 text-center text-white" aria-label={b4.countdownLabel}>
+        <h2 className="font-display text-3xl font-semibold">{t.activity[timer.activity]}</h2>
+        <p className="font-display text-[clamp(4rem,16vw,7rem)] leading-none font-bold tabular-nums" role="timer" aria-live="assertive">
+          {formatNumber(countLeft, lang)}
+        </p>
+        <p className="text-sm text-[#e4edb7]">{b4.countdownHint}</p>
+        <button type="button" className="mx-auto min-h-12 rounded-xl border border-white/70 bg-[#193a2a] px-6 font-bold text-white" onClick={cancelTimer}>
+          {r.cancel}
+        </button>
+      </section>
+    );
+  }
+  const toggle = () => {
+    if (Date.now() - lastActionRef.current < 300) return;
+    lastActionRef.current = Date.now();
+    steps.flushRef.current();
     update((s) =>
       s.timer
         ? {
@@ -122,6 +216,7 @@ export function Movement({ state, today, history }: { state: State; today: strin
           }
         : {},
     );
+  };
   return (
     <section id="session-timer" tabIndex={-1} className="active-timer mb-6 grid max-w-5xl items-start gap-4 md:grid-cols-[1.35fr_1fr]" aria-label={r.timer}>
       <div className="relative isolate overflow-hidden rounded-[26px] bg-[#214a36] p-6 text-white sm:p-9">
@@ -133,6 +228,41 @@ export function Movement({ state, today, history }: { state: State; today: strin
         <h2 className="font-display text-3xl font-semibold break-words sm:text-4xl">{t.activity[timer.activity]}</h2>
         <p className="mt-5 text-sm text-[#ebf3d3]">{d.elapsedTime}</p>
         <output className="font-display text-[clamp(2.5rem,8vw,6rem)] leading-none font-semibold tracking-tight tabular-nums" aria-live="off">{formatDurationMMSS(ms, lang)}</output>
+        {leftMs !== null && (
+          <p className="mt-2 text-sm font-semibold text-[#e4edb7]" role="status">
+            {leftMs > 0
+              ? b4.targetRemaining(formatDurationMMSS(leftMs, lang))
+              : b4.targetReached}
+          </p>
+        )}
+        {timer.activity === "walk" && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            {timer.walk && (
+              <span className="rounded-full bg-[#152f24] px-3 py-1 font-bold text-[#ebf3d3]" data-live-steps>
+                <Footprints size={14} aria-hidden className="mr-1 inline" />
+                {b4.stepsEstimated(formatNumber(timer.walk.steps, lang))}
+              </span>
+            )}
+            {!stepOptIn && (
+              <button
+                type="button"
+                className="min-h-10 rounded-xl border border-white/60 bg-[#193a2a] px-3 text-xs font-bold text-white"
+                onClick={async () => {
+                  setStepOptIn(true);
+                  await steps.enableWithPermission();
+                }}
+              >
+                {b4.enableStepsBtn}
+              </button>
+            )}
+            {stepOptIn && steps.status === "denied" && (
+              <span className="text-xs text-[#f2cc90]">{b4.stepsDenied}</span>
+            )}
+            {stepOptIn && steps.status === "unsupported" && (
+              <span className="text-xs text-[#f2cc90]">{b4.stepsUnsupported}</span>
+            )}
+          </div>
+        )}
         {date !== today && <p>{date}</p>}
         <div className="mt-7 flex flex-wrap gap-2">
         <button className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#e4edb7] px-4 text-[15px] font-bold text-[#203725]" onClick={toggle}><Icon name={timer.paused ? "play" : "clock"} size={17}/>{timer.paused ? t.exercise.resume : t.exercise.pause}</button>
@@ -141,13 +271,19 @@ export function Movement({ state, today, history }: { state: State; today: strin
           {r.finish}
         </button>
         </div>
-        <button className="mt-2 min-h-11 text-sm font-bold text-white underline underline-offset-4" onClick={() => update(() => ({ timer: undefined }))}>{r.cancel}</button>
+        <button className="mt-2 min-h-11 text-sm font-bold text-white underline underline-offset-4" onClick={cancelTimer}>{r.cancel}</button>
       </div>
       <div className="rounded-[23px] border border-line bg-white p-5">
         <h3 className="flex items-center gap-2 font-bold"><Icon name="target"/>{r.movement}</h3>
-        <p className="mt-3 mb-5 border-b border-line pb-4 font-display text-4xl font-semibold">
-          {formatNumber(minutesOn(state.logs,today),lang)} <span className="font-sans text-base text-muted">{r.min}</span>
-        </p>
+        <div className="mt-3 mb-5 border-b border-line pb-4">
+          <MoveRing
+            minutes={minutesOn(state.logs, today) + Math.floor(ms / 60_000)}
+            goal={dailyGoal}
+            lang={lang}
+            unitLabel={r.min}
+            compact
+          />
+        </div>
         <button className={secondary}
           onClick={() =>
             update(() => ({
@@ -175,6 +311,7 @@ type DiaryProps = {
 
 export function Diary({ state, today, yesterday, history, manual, setManual, choose, closeChoose }: DiaryProps) {
   const t = getBundle(state.lang).messages, r = getBundle(state.lang).rooted;
+  const b4 = BATCH4_MESSAGES[state.lang];
   const entries = state.logs
     .map((l, i) => ({ ...l, i }))
     .filter((l) => l.date === today)
@@ -200,7 +337,10 @@ export function Diary({ state, today, yesterday, history, manual, setManual, cho
                 {formatTimeIST(l.at, state.lang)}
               </time>
             )}
-            <span>{l.minutes ? formatNumber(l.minutes, state.lang) + " " + r.min : t.done}</span>
+            <span>
+              {l.minutes ? formatNumber(l.minutes, state.lang) + " " + r.min : t.done}
+              {l.steps !== undefined && l.steps > 0 ? ` · ${b4.stepsEstimated(formatNumber(l.steps, state.lang))}` : ""}
+            </span>
             {!state.activities.includes(l.activity) &&
               entries.find((e) => e.activity === l.activity)?.i === l.i && (
                 <button
@@ -216,15 +356,48 @@ export function Diary({ state, today, yesterday, history, manual, setManual, cho
       {choose && <Sheet title={r.timer} closeLabel={r.cancel} close={closeChoose}>
         <form onSubmit={event => {
           event.preventDefault();
-          const activity = new FormData(event.currentTarget).get("activity") as Activity;
+          const form = new FormData(event.currentTarget);
+          const activity = form.get("activity") as Activity;
+          const rawTarget = Number(form.get("targetMinutes") ?? 0);
+          const targetMinutes = rawTarget > 0 ? rawTarget : undefined;
+          const useCountdown = form.get("countdown") === "on";
           if (!state.activities.includes(activity)) return;
-          const saved = update(s => s.timer ? {} : {timer:{ activity, date:today, elapsed:0, started:Date.now(), paused:false }});
+          const now = Date.now();
+          const countdownEndsAt = useCountdown ? now + 3_000 : undefined;
+          const saved = update(s =>
+            s.timer
+              ? {}
+              : {
+                  timer: {
+                    activity,
+                    date: today,
+                    elapsed: 0,
+                    started: now,
+                    paused: false,
+                    ...(countdownEndsAt ? { countdownEndsAt } : {}),
+                    ...(targetMinutes ? { targetMinutes } : {}),
+                  },
+                },
+          );
           if (!saved) return;
           closeChoose();
           document.getElementById("activity-list")?.scrollIntoView({block:"start"});
         }}>
           <label>{r.choose}
             <select name="activity">{state.activities.map(a => <option key={a} value={a}>{t.activity[a]}</option>)}</select>
+          </label>
+          <label>{b4.targetDurationLabel}
+            <select name="targetMinutes" defaultValue="0">
+              <option value="0">{b4.openEndedLabel}</option>
+              <option value="10">{formatNumber(10, state.lang)} {r.min}</option>
+              <option value="15">{formatNumber(15, state.lang)} {r.min}</option>
+              <option value="20">{formatNumber(20, state.lang)} {r.min}</option>
+              <option value="30">{formatNumber(30, state.lang)} {r.min}</option>
+            </select>
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="countdown" defaultChecked />
+            {b4.countdownToggleLabel}
           </label>
           <button className={primary}>{r.start}<Icon name="arrow" size={17}/></button>
         </form>

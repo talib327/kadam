@@ -1,6 +1,7 @@
 "use client";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { registerAudioStopper, stopAllAppAudio } from "@/lib/audioCoordinator";
 import { getBundle } from "@/lib/i18n/loadMessages";
-import { useEffect, useRef, useState } from "react";
 import { formatTimer } from "@/lib/exercise/session";
 import type { GuideMove } from "@/lib/exercise/guideTypes";
 import {
@@ -18,11 +19,17 @@ import {
 import { update } from "@/lib/store";
 import { todayInIndia } from "@/lib/streak";
 import type { Lang } from "@/lib/types";
+import type { ExerciseAction } from "@/lib/voice/contract";
 import { PROVISIONAL_GUIDES } from "@/lib/exercise/guides";
+import type { VoiceActionResult } from "./ExercisePlayer";
 import { GuideFrame } from "./GuideFrame";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { useWakeLock } from "./useWakeLock";
+
+export type GuidePlayerHandle = {
+  executeVoiceAction: (action: ExerciseAction) => VoiceActionResult;
+};
 
 type Props = {
   move: GuideMove;
@@ -32,8 +39,12 @@ type Props = {
 
 type PlayPhase = "preview" | "playing" | "paused" | "finished";
 
-export function GuidePlayer({ move, lang, onExit }: Props) {
+export const GuidePlayer = forwardRef<GuidePlayerHandle, Props>(function GuidePlayer(
+  { move, lang, onExit },
+  ref,
+) {
   const lt = getBundle(lang).learn;
+  const s = getBundle(lang).rooted.voice.saathi;
   const [phase, setPhase] = useState<PlayPhase>("preview");
   const [timer, setTimer] = useState<PersistedGuideTimer | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -42,6 +53,7 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
   const [loggedMinutes, setLoggedMinutes] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const pauseTimeoutRef = useRef<number | null>(null);
+  const audioOwnerRef = useRef<symbol>(Symbol("guide-player"));
 
   const wakeLocked = useWakeLock(phase === "playing");
 
@@ -87,6 +99,7 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
   }
 
   function playLineAudio(lineIndex: number) {
+    stopAllAppAudio(audioOwnerRef.current);
     stopAudio();
     const line = move.lines[lineIndex];
     if (!line) return;
@@ -132,7 +145,13 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
   }
 
   useEffect(() => {
-    return () => stopAudio();
+    const unregister = registerAudioStopper(audioOwnerRef.current, () => {
+      stopAudio();
+    });
+    return () => {
+      unregister();
+      stopAudio();
+    };
   }, []);
 
   function goToLine(nextIndex: number, autoPlay: boolean) {
@@ -209,6 +228,56 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
     onExit();
   }
 
+  useImperativeHandle(ref, () => ({
+    executeVoiceAction(action: ExerciseAction): VoiceActionResult {
+      if (action === "stop") {
+        handleBack();
+        return { ok: true, notice: s.exStopped, ack: "exercise_stopped" };
+      }
+      if (phase === "finished") return { ok: false, notice: s.exCmdUnavailable };
+      switch (action) {
+        case "start":
+          if (phase === "preview") {
+            handleStart();
+            return { ok: true, silent: true };
+          }
+          return { ok: true, silent: true };
+        case "pause":
+          if (phase === "preview") return { ok: false, notice: s.exCmdUnavailable };
+          if (phase === "paused") return { ok: true, notice: s.exPaused, ack: "exercise_paused" };
+          handlePause();
+          return { ok: true, notice: s.exPaused, ack: "exercise_paused" };
+        case "resume":
+          if (phase === "preview") return { ok: false, notice: s.exCmdUnavailable };
+          if (phase === "paused") {
+            handleResume();
+            return { ok: true, notice: s.exResumed, ack: "exercise_resumed", silent: true };
+          }
+          return { ok: true, silent: true };
+        case "repeat":
+          if (phase === "preview") return { ok: false, notice: s.exCmdUnavailable };
+          handleRepeat();
+          return { ok: true, notice: s.exRepeating, ack: "exercise_repeating", silent: true };
+        case "next": {
+          if (phase === "preview" || !timer) return { ok: false, notice: s.exCmdUnavailable };
+          if (timer.lineIndex >= move.lines.length - 1) return { ok: false, notice: s.exCmdUnavailable };
+          goToLine(timer.lineIndex + 1, phase === "playing");
+          return { ok: true, silent: true };
+        }
+        case "previous": {
+          if (phase === "preview" || !timer) return { ok: false, notice: s.exCmdUnavailable };
+          if (timer.lineIndex <= 0) return { ok: false, notice: s.exStepFirst };
+          goToLine(timer.lineIndex - 1, phase === "playing");
+          return { ok: true, silent: true };
+        }
+        case "slower":
+          return { ok: false, notice: s.exCmdUnavailable };
+        case "help":
+          return { ok: true, notice: s.exHelpHint, ack: "showing_help" };
+      }
+    },
+  }));
+
   const lineIndex = timer?.lineIndex ?? 0;
   const currentLine = move.lines[lineIndex] ?? move.lines[0];
   const currentDrawing = move.drawings.find((d) => d.id === currentLine.drawingId) ?? move.drawings[0];
@@ -234,7 +303,7 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
   }
 
   return (
-    <main className="screen player-screen">
+    <main className="screen player-screen pb-36 lg:pb-24">
       <header className="player-top">
         <div className="player-title-group">
           {phase !== "preview" && (
@@ -373,4 +442,4 @@ export function GuidePlayer({ move, lang, onExit }: Props) {
       </section>
     </main>
   );
-}
+});

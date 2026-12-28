@@ -15,6 +15,9 @@ import type { Messages } from "@/messages";
 import { Heading } from "@/components/Heading";
 import { Icon } from "@/components/Icon";
 import { InvitationCard } from "./InvitationCard";
+import { PosterScanner } from "./PosterScanner";
+import { POSTER_MESSAGES } from "@/messages/poster";
+import type { FieldSource, ValidatedPosterDraft } from "@/lib/docAi/posterTypes";
 
 type Props = {
   lang: Lang;
@@ -38,6 +41,7 @@ export function CreateInvitation({
   onSubmit,
 }: Props) {
   const c = t.community;
+  const pm = POSTER_MESSAGES[lang];
   const tomorrow = addDays(today, 1);
 
   const [step, setStep] = useState(0);
@@ -49,6 +53,53 @@ export function CreateInvitation({
   const [maxParticipants, setMaxParticipants] = useState(initial?.maxParticipants ?? 8);
   const [note, setNote] = useState(initial?.note ?? "");
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"manual" | "scan">("manual");
+  const [posterTitle, setPosterTitle] = useState<string | null>(null);
+  const [fieldSources, setFieldSources] = useState<Record<
+    "activity" | "date" | "time" | "locality" | "meetingPoint" | "maxParticipants" | "note",
+    FieldSource
+  >>({
+    activity: initial ? "user" : "default",
+    date: initial ? "user" : "default",
+    time: initial ? "user" : "default",
+    locality: initial?.locality ? "user" : "default",
+    meetingPoint: initial?.meetingPoint ? "user" : "missing",
+    maxParticipants: initial ? "user" : "default",
+    note: initial?.note ? "user" : "missing",
+  });
+
+  function applyPosterDraft(draft: ValidatedPosterDraft) {
+    // Only overwrite fields genuinely extracted from the poster; preserve existing user-entered values!
+    setPosterTitle(draft.title);
+    setFieldSources((prev) => ({
+      activity: draft.activity ? "extracted" : prev.activity,
+      date: draft.date ? "extracted" : prev.date,
+      time: draft.time ? "extracted" : prev.time,
+      locality: draft.locality ? "extracted" : prev.locality,
+      meetingPoint: draft.meetingPoint ? "extracted" : prev.meetingPoint,
+      maxParticipants: draft.maxParticipants !== null ? "extracted" : prev.maxParticipants,
+      note: draft.note ? "extracted" : prev.note,
+    }));
+    if (draft.activity) setActivity(draft.activity);
+    if (draft.date) setDate(draft.date);
+    if (draft.time) setTime(draft.time);
+    if (draft.locality) setLocality(draft.locality);
+    if (draft.meetingPoint) setMeetingPoint(draft.meetingPoint);
+    if (draft.maxParticipants !== null) setMaxParticipants(draft.maxParticipants);
+    if (draft.note) setNote(draft.note);
+    setError("");
+    setMode("manual");
+  }
+
+  function sourceBadge(field: keyof typeof fieldSources) {
+    const src = fieldSources[field];
+    const label = pm.sourceLabels[src];
+    return (
+      <span className="ml-2 inline-block rounded-full bg-[#eef2eb] px-2 py-0.5 text-[11px] font-semibold text-muted">
+        {label}
+      </span>
+    );
+  }
 
   const input: InvitationInput = {
     activity,
@@ -112,9 +163,49 @@ export function CreateInvitation({
       </div>
       <Heading>{initial ? c.editTitle : c.wizardTitle}</Heading>
 
-      {step === 0 && (
+      {step === 0 && !initial && (
+        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Invitation entry mode">
+          <button
+            type="button"
+            className={mode === "manual" ? "chip" : "quiet"}
+            aria-pressed={mode === "manual"}
+            onClick={() => setMode("manual")}
+          >
+            {pm.modeManual}
+          </button>
+          <button
+            type="button"
+            className={mode === "scan" ? "chip" : "quiet"}
+            aria-pressed={mode === "scan"}
+            onClick={() => setMode("scan")}
+          >
+            {pm.modeScan}
+          </button>
+        </div>
+      )}
+
+      {posterTitle && mode === "manual" && (
+        <p className="note" role="status">
+          <strong>{pm.extractedTitleLabel}</strong> {posterTitle}
+        </p>
+      )}
+
+      {mode === "scan" ? (
+        <PosterScanner
+          lang={lang}
+          today={today}
+          t={t}
+          onApplyDraft={applyPosterDraft}
+          onCancel={() => setMode("manual")}
+        />
+      ) : (
+        <>
+          {step === 0 && (
         <section className="wizard-section">
-          <h2>{c.stepActivity}</h2>
+          <h2>
+            {c.stepActivity}
+            {sourceBadge("activity")}
+          </h2>
           <div className="grid">
             {ACTIVITIES.map((a) => (
               <button
@@ -122,7 +213,10 @@ export function CreateInvitation({
                 type="button"
                 className="pick"
                 aria-pressed={activity === a}
-                onClick={() => setActivity(a)}
+                onClick={() => {
+                  setActivity(a);
+                  setFieldSources((prev) => ({ ...prev, activity: "user" }));
+                }}
               >
                 <Icon name={a} size={48} />
                 {t.activity[a]}
@@ -151,16 +245,23 @@ export function CreateInvitation({
           </div>
           <label htmlFor="invite-date" className="field-label">
             {c.otherDate}
+            {sourceBadge("date")}
           </label>
           <input
             id="invite-date"
             type="date"
             min={today}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setFieldSources((prev) => ({ ...prev, date: "user" }));
+            }}
           />
 
-          <p className="field-label">{c.chooseTime}</p>
+          <p className="field-label">
+            {c.chooseTime}
+            {sourceBadge("time")}
+          </p>
           <div className="chip-row">
             <button type="button" className="chip" aria-pressed={time === "06:00"} onClick={() => setTime("06:00")}>
               {c.morningPreset}
@@ -177,7 +278,10 @@ export function CreateInvitation({
             type="time"
             aria-label={c.chooseTime}
             value={time}
-            onChange={(e) => setTime(e.target.value)}
+            onChange={(e) => {
+              setTime(e.target.value);
+              setFieldSources((prev) => ({ ...prev, time: "user" }));
+            }}
           />
         </section>
       )}
@@ -189,6 +293,7 @@ export function CreateInvitation({
 
           <label htmlFor="invite-locality" className="field-label">
             {c.localityLabel}
+            {sourceBadge("locality")}
           </label>
           <input
             id="invite-locality"
@@ -196,11 +301,15 @@ export function CreateInvitation({
             maxLength={40}
             value={locality}
             placeholder={c.localityPlaceholder}
-            onChange={(e) => setLocality(e.target.value)}
+            onChange={(e) => {
+              setLocality(e.target.value);
+              setFieldSources((prev) => ({ ...prev, locality: "user" }));
+            }}
           />
 
           <label htmlFor="invite-place" className="field-label">
             {c.meetingPlaceLabel}
+            {sourceBadge("meetingPoint")}
           </label>
           <input
             id="invite-place"
@@ -208,10 +317,16 @@ export function CreateInvitation({
             maxLength={60}
             value={meetingPoint}
             placeholder={c.meetingPlacePlaceholder}
-            onChange={(e) => setMeetingPoint(e.target.value)}
+            onChange={(e) => {
+              setMeetingPoint(e.target.value);
+              setFieldSources((prev) => ({ ...prev, meetingPoint: "user" }));
+            }}
           />
 
-          <p className="field-label">{c.maxPeopleLabel}</p>
+          <p className="field-label">
+            {c.maxPeopleLabel}
+            {sourceBadge("maxParticipants")}
+          </p>
           <div className="stepper">
             <button
               type="button"
@@ -259,6 +374,8 @@ export function CreateInvitation({
       <button type="button" className="primary bottom" onClick={handleNext}>
         {step === 3 ? (initial ? c.saveChanges : c.publish) : t.next}
       </button>
+        </>
+      )}
     </main>
   );
 }

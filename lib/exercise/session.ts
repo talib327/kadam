@@ -37,6 +37,7 @@ export type SessionEvent =
   | { type: "PAUSE" }
   | { type: "RESUME" }
   | { type: "SLOWER" }
+  | { type: "SET_SLOWER"; value: boolean }
   | { type: "HELP" }
   | { type: "DISMISS_HELP" }
   | { type: "STOP" }
@@ -191,6 +192,11 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
     case "SLOWER": {
       if (!state.exercise) return state;
       return { ...state, slower: !state.slower };
+    }
+
+    case "SET_SLOWER": {
+      if (!state.exercise || state.slower === event.value) return state;
+      return { ...state, slower: event.value };
     }
 
     case "HELP": {
