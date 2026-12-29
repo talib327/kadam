@@ -2,6 +2,7 @@ import type { Messages } from "@/messages";
 import type { DesignMessages } from "@/messages/design";
 import type { RootedMessages } from "@/messages/rooted";
 import type { LearnMessages } from "@/messages/learn";
+import type { MotivationMessages } from "@/messages/motivation/types";
 import { isSupportedLang, type Lang } from "./languages";
 
 export type LanguageBundle = {
@@ -9,6 +10,7 @@ export type LanguageBundle = {
   design: DesignMessages;
   rooted: RootedMessages;
   learn: LearnMessages;
+  motivation: MotivationMessages;
 };
 
 // Keep paths explicit so each client chunk contains just one language.
@@ -37,7 +39,7 @@ export function loadMessages(lang: Lang): Promise<LanguageBundle> {
   if (request) return request;
 
   const promise = loaders[lang]().then(bundle => {
-    if (!bundle.messages || !bundle.design || !bundle.rooted || !bundle.learn) {
+    if (!bundle.messages || !bundle.design || !bundle.rooted || !bundle.learn || !bundle.motivation) {
       throw new Error("Incomplete language bundle");
     }
     ready.set(lang, bundle);

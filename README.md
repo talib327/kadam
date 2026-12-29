@@ -18,6 +18,8 @@ Mobile screenshots from a local production build with fictional participants. Th
 2. **Record movement.** On Today, log a completed walk or start a timer. Choose an optional countdown and time target. Pause or finish when you want. You can undo an entry or add yesterday’s activity.
 3. **See progress.** Check the week and visit your plant. Each active date counts once toward eight growth stages. In Settings, choose a daily goal and optionally show the Move Ring on Today.
 
+**Daily encouragement.** The greeting on Today changes as you move. Open the app after a break and you’ll see a welcome back. Reach your daily goal and the greeting celebrates it. Kadam selects from 32 messages in each of 11 languages using your local diary and the time in India. [Message selection](lib/motivation.ts) runs on your device without extra storage or AI requests.
+
 On supported phones, you can enable estimated step counting during a walk. Keep Kadam open. Pace is omitted when the sensor missed part of the walk. Real-device accuracy still needs testing.
 
 **Interface languages** include English, Hindi, Kannada, Bengali, Tamil, Telugu, Marathi, Gujarati, Malayalam, Punjabi and Odia. You can switch without losing the diary. Translation review and live voice verification are still pending across languages.
@@ -87,7 +89,9 @@ Open [localhost:3000](http://localhost:3000). Try Today and Groups first. Voice 
 | `npm run build -- --webpack` | Production build |
 | `npm run test:e2e` | Default Playwright configuration with Chrome |
 
-This snapshot passed **388 unit tests across 35 files** and a production build in a credential-free copy. The wider development audit reported **42 browser tests** across separate configurations, including mocked connected mode and local media review. The [media review suite](tests/e2e/batch45-visual-guides.spec.ts) requires the private assets. Mock tests cannot establish live provider accuracy or database permissions.
+The daily encouragement update passed **407 unit tests across 36 files**, a production build and [three browser tests](tests/e2e/motivation.spec.ts) in a credential-free copy. The browser checks covered the noon transition, goal completion and all 11 languages at mobile widths from 320 to 430 pixels.
+
+The earlier development audit reported **42 browser tests** across separate configurations, including mocked connected mode and local media review. Those suites were not rerun for the greeting update. The [media review suite](tests/e2e/batch45-visual-guides.spec.ts) requires private assets. Mock tests cannot establish live provider accuracy or database permissions.
 
 ## Credits
 

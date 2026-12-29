@@ -1,7 +1,8 @@
 "use client";
 import { getBundle } from "@/lib/i18n/loadMessages";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { activeDateSet, sortActivitiesWalkFirst, totalActiveDays } from "@/lib/dailyStreak";
+import { getDailyMotivation, isMorningInIndia } from "@/lib/motivation";
 import { getNewlyReachedStage } from "@/lib/garden/growth";
 import { formatDate, formatNumber } from "@/lib/i18n/formatting";
 import { update } from "@/lib/store";
@@ -26,6 +27,20 @@ const DOUBLE_TAP_MS = 800;
 
 type Props = { state: State; today: string; go: (tab: Screen) => void; history: () => void };
 
+/** Updates automatically across 12:00 IST without requiring a page refresh. */
+function subscribeToIstPeriod(listener: () => void) {
+  const timer = setInterval(listener, 30_000);
+  document.addEventListener("visibilitychange", listener);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", listener);
+  };
+}
+
+function useIsMorningInIndia(): boolean {
+  return useSyncExternalStore(subscribeToIstPeriod, () => isMorningInIndia(), () => false);
+}
+
 export function Today({ state, today, go, history }: Props) {
   const d = designText(state.lang);
   const [manual, setManual] = useState(false);
@@ -36,6 +51,15 @@ export function Today({ state, today, go, history }: Props) {
   const [feedback, setFeedback] = useState<PlantFeedback>(null);
   const feedbackId = useRef(0);
   const t = getBundle(state.lang).messages;
+  const isMorning = useIsMorningInIndia();
+  const motivation = getDailyMotivation({
+    logs: state.logs,
+    today,
+    dailyGoalMinutes: getDailyGoalMinutes(state),
+    isMorning,
+    lang: state.lang,
+    catalog: getBundle(state.lang).motivation,
+  });
 
   const active = activeDateSet(state.logs, today);
   const hasLoggedToday = active.has(today);
@@ -102,8 +126,11 @@ export function Today({ state, today, go, history }: Props) {
             <Heading className="min-w-0 font-display text-[clamp(2rem,4vw,3.65rem)] leading-[1.08] font-semibold break-words tracking-[-.04em]">{t.greeting(state.name)}</Heading>
             <WelcomeSpeaker lang={state.lang} enabled={state.voiceGreeting === true} />
           </div>
-          <p className="mt-3 max-w-[370px] text-base leading-relaxed text-[#f0f4e9]">
-            {d.todaySubtitle}
+          <p
+            data-motivation-category={motivation.category}
+            className="mt-3 max-w-[370px] text-base leading-relaxed text-[#f0f4e9]"
+          >
+            {motivation.text}
           </p>
           <button onClick={() => setManual(true)} aria-label={r.manual} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#e4edb7] px-4 text-[15px] font-bold text-[#203725] hover:bg-[#f0f6cd]">
             <Glyph name="plus" size={18}/>{d.addActivity}
