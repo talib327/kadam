@@ -564,3 +564,4 @@ export const learn: LearnMessages = {
 };
 
 export { te as messages };
+export { motivation } from "./motivation/te";
